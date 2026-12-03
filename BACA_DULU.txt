@@ -1,5 +1,7 @@
-CRT SNIPER v12 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v13 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v13: halaman memuat crt_engine.js dengan alamat berversi (?v=v13) sehingga Safari tidak lagi memakai mesin lama dari cache (penyebab peringatan "crt_engine.js masih lama" walau file di repo sudah baru). Teks setup baru: "Setup SELL/BUY baru: menunggu konfirmasi". Berubah: index.html, crt_engine.js (nomor versi). Sejak v13 cukup naikkan PAGE_VERSION di index.html dan VERSION di crt_engine.js (harus sama).
 
 PERUBAHAN v12: halaman web tidak lagi kosong ("Memuat...") bila crt_engine.js belum ikut diupload; halaman tetap tampil dengan peringatan oranye "crt_engine.js masih lama". Berubah: index.html, crt_engine.js (hanya nomor versi), test_crt.mjs tidak berubah. SELALU upload index.html dan crt_engine.js BERSAMA-SAMA.
 

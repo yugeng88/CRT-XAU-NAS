@@ -24,9 +24,9 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-import * as E from "./crt_engine.js";   // namespace: bila crt_engine.js masih lama, halaman tetap tampil dan memberi peringatan
+const PAGE_VERSION = "v13";
+const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
-const PAGE_VERSION = "v12";
 const BASE = new URLSearchParams(location.search).get("mt5") || "https://sinyal-xauusd.vercel.app", SYM = "XAUUSD";
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
@@ -58,7 +58,7 @@ function show(k, h1, A) {
     st = end ? `${last.dir === 1 ? "BUY" : "SELL"} selesai: ${res}` : `${last.dir === 1 ? "BUY" : "SELL"} aktif${lastHit ? " · " + lastHit.name + " tercapai" : ""}`;
     cls = last.dir === 1 ? "g" : "r"; if (!end) trade = last; else trade = null;
   }
-  const pend = !trade && A.pending ? `<div class="mu">Menunggu konfirmasi ${A.pending.dir === 1 ? "LONG" : "SHORT"} (sweep terdeteksi, sisa ±${Math.max(0, A.pending.waitLeft)} bar)</div>` : "";
+  const pend = !trade && A.pending ? `<div class="mu">Setup ${A.pending.dir === 1 ? "BUY" : "SELL"} baru: menunggu konfirmasi (sweep terdeteksi, sisa ±${Math.max(0, A.pending.waitLeft)} bar)</div>` : "";
   const sg = last || null;
   const dsc = !sg ? "" : `<div class="mu" style="margin-top:4px">${sg.dir === 1 ? `Sinyal BUY (LONG): beli di sekitar ${f(sg.ent)}. SL di bawah (${f(sg.sl)}), target TP di atas.` : `Sinyal SELL (SHORT): jual di sekitar ${f(sg.ent)}. SL di atas (${f(sg.sl)}), target TP di bawah.`} ${end ? "Trade ini sudah selesai, jangan dieksekusi lagi." : "Cek harga di MT5 dulu sebelum masuk."}</div>`;
   $("status").innerHTML = `<div class="big ${cls}">${st}</div>${dsc}${pend}` + (sg ? `<div class="grid"><div>Entry ${sg.dir === 1 ? "BUY" : "SELL"} <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");

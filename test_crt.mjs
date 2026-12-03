@@ -256,3 +256,8 @@ test("nomor versi sama di crt_engine.js, index.html, BACA_DULU.txt, HANDOFF_CRT.
   assert.ok(rd("BACA_DULU.txt").startsWith("CRT SNIPER " + VERSION));
   assert.match(rd("HANDOFF_CRT.md"), new RegExp("\\(" + VERSION + ","));
 });
+
+test("index.html memuat mesin dengan alamat berversi (anti-cache)", () => {
+  const src = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(src, /await import\("\.\/crt_engine\.js\?v=" \+ PAGE_VERSION\)/);
+});
