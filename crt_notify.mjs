@@ -94,17 +94,19 @@ async function main() {
   const stateFile = process.env.STATE_FILE || path.join(process.cwd(), "state.json");
   let state = { seen: {} };
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); state.seen ||= {}; } catch { /* run pertama */ }
-  const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60").split(",").map((x) => x.trim().split(":")).filter((x) => x[0] && x[1]);
+  const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60").split(",").map((x) => x.trim().split(":").map((y) => y.trim())).map((x) => [x[0] && x[0].toUpperCase(), x[1]]).filter((x) => x[0] && x[1]);
   const backup = (process.env.BACKUP || "on").toLowerCase() !== "off";
   const day = new Date().toISOString().slice(0, 10);
   if (!state.td || state.td.day !== day) state.td = { day, n: 0 };
   const budget = { max: +(process.env.TD_BUDGET || 700), get n() { return state.td.n; }, use() { if (state.td.n >= this.max) return false; state.td.n++; return true; } };
-  const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", budget, cache: new Map() };
+  const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
   const td0 = state.td.n;
   let failed = 0, sent = 0, loadErr = 0;
   for (const [sym, T] of targets) {
     try {
-      const { b, h, note } = await loadPair(base, sym, T, offH, backup, opts);
+      const pr = await loadPair(base, sym, T, offH, backup, opts);
+      if (pr.skip) { console.log(`${sym} ${tfName[T] || "M" + T}: ${pr.note}`); continue; }
+      const { b, h, note } = pr;
       if (note) console.log(`${sym} ${tfName[T] || "M" + T}: ${note}`);
       const { events } = runCrt(b.k, h.k, cfg);
       const ev = collect(events, sym, +T, state, Date.now(), +(process.env.FRESH_CANDLES || 4));

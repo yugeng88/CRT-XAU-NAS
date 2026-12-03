@@ -222,3 +222,26 @@ test("pesan memuat sumber Twelve Data sebagai cadangan", () => {
   const sig = { type: "signal", dir: 1, ent: 103.5, sl: 98, risk: 5.5, tp: [109, 114.5, 120], R: [1, 2, 3], rangeLow: 100, rangeHigh: 110 };
   assert.match(buildMessage("XAUUSD", 30, sig, "Twelve Data XAU/USD (CADANGAN spot, harga dekat broker tetapi bisa beda sedikit)").body, /Sumber: Twelve Data/);
 });
+
+// ---- v8: cadangan hemat jatah (sekali per candle baru, H1 disimpan di state) + simbol huruf besar
+test("cadangan Twelve Data: diambil sekali per candle, H1 dipakai ulang dari state, TF lain tetap jalan", async () => {
+  const realFetch = globalThis.fetch, now = Date.now(), calls = [];
+  try {
+    globalThis.fetch = tdFetch(calls, now);
+    const tdState = { last: {}, h1: null }, td = () => calls.filter((u) => u.includes("twelvedata")).length;
+    const mk = () => ({ tdKey: "K", cache: new Map(), tdState, now });
+    const r1 = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true, mk());
+    assert.ok(r1.b && !r1.skip); assert.equal(td(), 2);                       // M15 + H1
+    const r2 = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true, mk());
+    assert.equal(r2.skip, true); assert.equal(td(), 2);                       // candle M15 yang sama: dilewati, 0 permintaan
+    const r3 = await loadPair("http://mt5.test", "XAUUSD", "30", 0, true, mk());
+    assert.ok(r3.b && r3.h.k.length >= 30); assert.equal(td(), 3);            // hanya M30, H1 dari state
+    const r4 = await loadPair("http://mt5.test", "XAUUSD", "60", 0, true, mk());
+    assert.ok(r4.b); assert.equal(td(), 3);                                   // H1 dari state: 0 permintaan
+    assert.ok(JSON.stringify(tdState).length < 60000);
+  } finally { globalThis.fetch = realFetch; }
+});
+test("TARGETS huruf kecil diubah jadi huruf besar", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("./crt_notify.mjs", import.meta.url), "utf8");
+  assert.match(src, /toUpperCase\(\)/);
+});

@@ -172,13 +172,17 @@ export async function loadTwelve(tdSym, T, key) {
 }
 
 // MT5 dulu; bila gagal dan cadangan tidak dimatikan: Twelve Data (bila ada kunci), lalu tiap simbol Yahoo. TF dan H1 selalu dari SATU sumber yang sama.
-// opts: { tdKey, tdSym, budget:{use():bool, n, max}, cache:Map }  (semuanya opsional)
+// opts: { tdKey, tdSym, budget:{use():bool, n, max}, cache:Map, tdState:{last:{},h1:null} (disimpan di state.json), now }  (semuanya opsional)
 export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
   try { return { b: await loadMt5(base, sym, T, offH), h: await loadMt5(base, sym, "60", offH), note: null }; }
   catch (e) {
     if (!backup) throw e;
     const errs = [], tdSym = opts.tdKey ? (opts.tdSym || TD_SYM[sym]) : null;
     if (tdSym) {
+      const now = opts.now || Date.now(), st = opts.tdState, bk = (tf) => Math.floor(now / (+tf * 60000));
+      // Hemat jatah: cadangan hanya diambil sekali per candle baru yang tertutup (M5 tiap 5 menit, M30 tiap 30 menit, dst); H1 disimpan di state antar run.
+      if (st && st.last[sym + ":" + T] === bk(T)) return { skip: true, note: "data cadangan sudah diambil untuk candle ini, dilewati" };
+      const done = (r, tf) => r.k.length && r.k[r.k.length - 1].t + (+tf) * 60000 >= bk(tf) * (+tf) * 60000;   // candle yang baru tutup sudah ada di data
       const tdGet = (tf) => {
         const ck = tdSym + ":" + tf;
         if (opts.cache && opts.cache.has(ck)) return opts.cache.get(ck);
@@ -189,8 +193,20 @@ export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
         if (opts.cache) opts.cache.set(ck, p);
         return p;
       };
-      try { const b = await tdGet(String(T)), h = await tdGet("60"); return { b, h, note: "MT5 gagal (" + e.message + "), memakai data cadangan Twelve Data" }; }
-      catch (e2) { errs.push(e2.message); }
+      const getH1 = async () => {
+        if (st && st.h1 && st.h1.sym === tdSym && st.h1.bucket === bk(60)) return { k: st.h1.k, name: st.h1.name };
+        const r = await tdGet("60");
+        if (st && done(r, 60)) st.h1 = { sym: tdSym, bucket: bk(60), k: r.k.slice(-300), name: r.name };
+        return r;
+      };
+      try {
+        const b = +T === 60 ? await getH1() : await tdGet(String(T)), h = +T === 60 ? b : await getH1();
+        if (st && done(b, T)) st.last[sym + ":" + T] = bk(T);
+        return { b, h, note: "MT5 gagal (" + e.message + "), memakai data cadangan Twelve Data" };
+      } catch (e2) {
+        if (st && /sudah lama/.test(e2.message)) st.last[sym + ":" + T] = bk(T);   // pasar tutup: jangan ulangi sampai candle berikutnya
+        errs.push(e2.message);
+      }
     }
     const cands = YAHOO_SYM[sym];
     if (!cands) throw new Error(e.message + " | cadangan: " + [...errs, sym + " tidak didukung"].join("; "));

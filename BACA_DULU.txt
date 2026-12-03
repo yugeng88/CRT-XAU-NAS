@@ -1,5 +1,11 @@
-CRT SNIPER v7 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v8 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v8: SEMUA TF (M5, M15, M30, H1) MUAT DI JATAH TWELVE DATA
+- Cadangan Twelve Data hanya diambil SEKALI per candle baru (M5 tiap 5 menit, M15 tiap 15, M30 tiap 30, H1 tiap jam); H1 disimpan di state.json dan dipakai ulang. Perkiraan maksimum sekitar 456 permintaan/hari bila EA mati terus (jatah gratis 800, batas program 700).
+- TARGETS tidak lagi peka huruf besar/kecil (xauusd:30 sekarang dianggap XAUUSD:30). Hapus variabel TARGETS (atau isi XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60) agar keempat TF aktif.
+- Berubah: crt_engine.js, crt_notify.mjs, test_crt.mjs (22 tes). Workflow tidak berubah.
+- Tetap saran terbaik: hidupkan EA di VPS agar harga sama persis dengan broker.
 
 PERUBAHAN v7: workflow otomatis jalan setiap upload file .js/.mjs/package.json atau perubahan workflow (tidak perlu tekan Run workflow lagi). Berubah: crt-notify.yml.txt saja (tempel ke .github/workflows/crt-notify.yml lewat ikon pensil, SEKALI saja). Upload index.html, BACA_DULU, dll tidak memicu run.
 Temuan log v5: Yahoo XAUUSD=X memang HTTP 404 (sisi Yahoo), jadi cadangan Yahoo selalu GC=F. Twelve Data (v6) jadi cadangan yang layak.
@@ -11,7 +17,7 @@ PERUBAHAN v6: TWELVE DATA SEBAGAI CADANGAN PERTAMA (harga spot XAU/USD, jauh leb
 - Hemat jatah: satu run dengan 4 TF memakai 4 permintaan (M5, M15, M30, H1) = 1152/hari bila EA mati terus, melebihi jatah. Saran: isi variabel TARGETS = XAUUSD:30,XAUUSD:60 (2 permintaan/run, sekitar 576/hari).
 - Kunci API tidak pernah dicetak ke log.
 - PASANG: (1) daftar gratis di twelvedata.com, salin API key. (2) GitHub repo > Settings > Secrets and variables > Actions > Secrets > New: TWELVE_KEY. (3) Variables (opsional): TARGETS, TD_BUDGET, TD_SYMBOL (bawaan XAU/USD; ganti bila akun gratis menolak simbol itu, pesan errornya muncul di log). (4) Timpa file: crt_engine.js, crt_notify.mjs, test_crt.mjs, dan workflow crt-notify.yml (dari crt-notify.yml.txt).
-- Uji: node --test test_crt.mjs  (20 tes harus lulus). Belum diuji dengan kunci asli: cek log run pertama.
+- Uji: node --test test_crt.mjs  (22 tes harus lulus). Belum diuji dengan kunci asli: cek log run pertama.
 
 PERUBAHAN v5: log menampilkan alasan XAUUSD=X dilewati saat memakai GC=F. Berubah: crt_engine.js, test_crt.mjs. Cukup unggah dua file itu.
 
@@ -38,5 +44,5 @@ A. App ntfy di iPhone > subscribe topic CRT milik Anda (rahasiakan; jangan taruh
 B. GitHub: repo baru, upload file, buat workflow, secret CRT_NTFY_TOPIC, Actions > Run workflow.
 C. Settings > Pages > main / root untuk halaman web.
 
-UJI: node --test test_crt.mjs  (20 tes harus lulus)
+UJI: node --test test_crt.mjs  (22 tes harus lulus)
 Alat bantu analisis, bukan rekomendasi transaksi. Hasil backtest masa lalu bukan jaminan.
