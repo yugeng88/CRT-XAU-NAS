@@ -1,0 +1,41 @@
+name: CRT Notifier
+on:
+  schedule:
+    - cron: "*/5 * * * *"      # tiap 5 menit (GitHub kadang telat 1-10 menit, itu normal)
+  workflow_dispatch: {}          # tombol "Run workflow" untuk tes manual
+concurrency:
+  group: crt-notify
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pulihkan penanda "sudah dikirim"
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: crt-state-${{ github.run_id }}
+          restore-keys: crt-state-
+      - name: Jalankan CRT notifier
+        run: node crt_notify.mjs
+        env:
+          CRT_NTFY_TOPIC: ${{ secrets.CRT_NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          MT5_URL: ${{ vars.MT5_URL }}
+          MT5_OFF: ${{ vars.MT5_OFF }}
+          TARGETS: ${{ vars.TARGETS }}
+          CRT_CFG: ${{ vars.CRT_CFG }}
+      - name: Simpan penanda
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: crt-state-${{ github.run_id }}
