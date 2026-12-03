@@ -113,7 +113,7 @@ export async function loadMt5(base, sym, T, offH = 0) {
 
 // ---------------------------------------------------------------- data cadangan: Yahoo Finance (tanpa kunci API)
 // Dipakai HANYA bila data MT5 gagal. Harga Yahoo bisa beda beberapa dolar dari broker MT5, jadi sinyal bisa sedikit beda.
-export const YAHOO_SYM = { XAUUSD: "XAUUSD=X" };
+export const YAHOO_SYM = { XAUUSD: ["XAUUSD=X", "GC=F"] };   // spot dulu, lalu futures emas (harga futures bisa beda dari spot)
 const YAHOO_IV = { 5: ["5m", "60d"], 15: ["15m", "60d"], 30: ["30m", "60d"], 60: ["60m", "60d"] };
 export function parseYahoo(j, T, now = Date.now()) {
   const r = j && j.chart && j.chart.result && j.chart.result[0];
@@ -126,23 +126,31 @@ export function parseYahoo(j, T, now = Date.now()) {
   if (ageMin > (+T) * 3 + 20) throw new Error(`Yahoo: data sudah lama (${Math.round(ageMin)} menit): pasar tutup`);
   return k;
 }
-export async function loadYahoo(sym, T) {
-  const ys = YAHOO_SYM[sym], iv = YAHOO_IV[+T];
-  if (!ys || !iv) throw new Error(`Yahoo: ${sym} ${T} tidak didukung`);
-  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?interval=${iv[0]}&range=${iv[1]}`;
+// ys = simbol Yahoo persis (mis. "XAUUSD=X"). Tanda "=" HARUS dikirim apa adanya; bila di-encode (%3D) Yahoo menjawab 404.
+export async function loadYahoo(ys, T) {
+  const iv = YAHOO_IV[+T];
+  if (!iv) throw new Error(`Yahoo: TF ${T} tidak didukung`);
+  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${ys}?interval=${iv[0]}&range=${iv[1]}`;
   const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
   try {
     const r = await fetch(u, { signal: c.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; crt-notifier)" } });
-    if (!r.ok) throw new Error("Yahoo: HTTP " + r.status);
-    return { k: parseYahoo(await r.json(), T), name: `Yahoo ${ys} (CADANGAN, harga bisa beda dari broker)` };
+    if (!r.ok) throw new Error(`Yahoo ${ys}: HTTP ${r.status}`);
+    const fut = ys.endsWith("=F") ? ", futures: harga bisa beda dari spot dan tertunda" : "";
+    return { k: parseYahoo(await r.json(), T), name: `Yahoo ${ys} (CADANGAN, harga bisa beda dari broker${fut})` };
   } finally { clearTimeout(t); }
 }
-// MT5 dulu; bila gagal dan cadangan tidak dimatikan, pakai Yahoo untuk TF dan H1 sekaligus (satu sumber, tidak dicampur).
+// MT5 dulu; bila gagal dan cadangan tidak dimatikan, coba tiap simbol Yahoo. TF dan H1 selalu dari SATU simbol/sumber yang sama.
 export async function loadPair(base, sym, T, offH, backup = true) {
   try { return { b: await loadMt5(base, sym, T, offH), h: await loadMt5(base, sym, "60", offH), note: null }; }
   catch (e) {
     if (!backup) throw e;
-    try { return { b: await loadYahoo(sym, T), h: await loadYahoo(sym, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" }; }
-    catch (e2) { throw new Error(e.message + " | cadangan: " + e2.message); }
+    const cands = YAHOO_SYM[sym];
+    if (!cands) throw new Error(e.message + " | cadangan: " + sym + " tidak didukung");
+    const errs = [];
+    for (const ys of cands) {
+      try { return { b: await loadYahoo(ys, T), h: await loadYahoo(ys, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" }; }
+      catch (e2) { errs.push(e2.message); }
+    }
+    throw new Error(e.message + " | cadangan: " + errs.join("; "));
   }
 }

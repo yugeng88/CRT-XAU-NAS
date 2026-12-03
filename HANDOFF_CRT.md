@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v3, 3 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v4, 3 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -38,11 +38,12 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 ## Status pemasangan (3 Des 2026)
 - Repo GitHub publik CRT-XAU-NAS (akun yugeng88) sudah berisi file v2. Workflow CRT Notifier jalan, secret CRT_NTFY_TOPIC terpasang, notifikasi uji masuk di app ntfy, GitHub Pages sudah diaktifkan.
 - Run manual pertama: 4 target gagal dimuat karena "Belum ada data MT5": EA SinyalMT5 di VPS belum mengirim data. Pengecekan EA ditunda oleh pengguna.
-- v3: ditambah data cadangan Yahoo (XAUUSD=X). Belum diuji ke Yahoo asli (hanya tes fetch palsu); Yahoo bisa menolak IP GitHub.
+- v3: ditambah data cadangan Yahoo. Run #2 di GitHub: Yahoo menjawab HTTP 404 untuk semua TF (Yahoo terjangkau dari GitHub, tetapi permintaan salah).
+- v4: penyebab 404 diduga '=' pada simbol ter-encode jadi %3D; sudah diperbaiki (aplikasi lama mengirim '=' apa adanya) dan ditambah cadangan GC=F. BELUM terbukti ke Yahoo asli; cek log Run workflow berikutnya.
 - Aturan pengiriman: tiap perubahan dikirim sebagai zip lengkap dengan nomor versi naik (v3, v4, ...). Pengguna memakai iPhone; unggah file ke GitHub lewat Add file > Upload files setelah zip dibuka di app Files.
 
 ## Langkah berikutnya (urut)
-1. Unggah file v3 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo bisa dijangkau.
+1. Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.
 2. Hidupkan dan cek EA di VPS (MT5 terbuka, Algo Trading hijau, Allow WebRequest ke sinyal-xauusd.vercel.app).
 3. Matikan notifikasi ICT lama bila masih ada.
 4. Forward-test di demo minimal 4 minggu, fokus M30 dan H1; catat hasil.

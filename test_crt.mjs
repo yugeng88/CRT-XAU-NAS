@@ -140,3 +140,20 @@ test("pesan memuat sumber hanya bila data cadangan", () => {
   assert.match(buildMessage("XAUUSD", 15, sig, "Yahoo XAUUSD=X (CADANGAN, harga bisa beda dari broker)").body, /Sumber: Yahoo/);
   assert.doesNotMatch(buildMessage("XAUUSD", 15, sig, "MT5 Broker").body, /Sumber/);
 });
+
+test("Yahoo: '=' dikirim apa adanya (bukan %3D) dan jatuh ke GC=F bila XAUUSD=X gagal, satu simbol untuk TF dan H1", async () => {
+  const realFetch = globalThis.fetch, now = Date.now(), urls = [];
+  try {
+    globalThis.fetch = async (u) => {
+      u = String(u); urls.push(u);
+      if (!u.includes("yahoo")) return { ok: false, status: 404, json: async () => ({ error: "Belum ada data MT5" }) };
+      if (u.includes("XAUUSD=X")) return { ok: false, status: 404, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => yahooJson(60, u.includes("interval=60m") ? 60 : 15, now) };
+    };
+    const r = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true);
+    assert.match(r.b.name, /GC=F/); assert.match(r.b.name, /futures/); assert.match(r.h.name, /GC=F/);
+    const y = urls.filter((u) => u.includes("yahoo"));
+    assert.ok(y.every((u) => !u.includes("%3D")));
+    assert.ok(y.some((u) => u.includes("/chart/XAUUSD=X?")) && y.some((u) => u.includes("/chart/GC=F?")));
+  } finally { globalThis.fetch = realFetch; }
+});
