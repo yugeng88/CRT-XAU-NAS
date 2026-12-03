@@ -110,3 +110,39 @@ export async function loadMt5(base, sym, T, offH = 0) {
   return { k, name: "MT5 " + (j.broker || sym) };
 }
 
+
+// ---------------------------------------------------------------- data cadangan: Yahoo Finance (tanpa kunci API)
+// Dipakai HANYA bila data MT5 gagal. Harga Yahoo bisa beda beberapa dolar dari broker MT5, jadi sinyal bisa sedikit beda.
+export const YAHOO_SYM = { XAUUSD: "XAUUSD=X" };
+const YAHOO_IV = { 5: ["5m", "60d"], 15: ["15m", "60d"], 30: ["30m", "60d"], 60: ["60m", "60d"] };
+export function parseYahoo(j, T, now = Date.now()) {
+  const r = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!r || !r.timestamp || !r.indicators || !r.indicators.quote) throw new Error("Yahoo: " + ((j && j.chart && j.chart.error && j.chart.error.description) || "tidak ada hasil"));
+  const q = r.indicators.quote[0], k = [];
+  r.timestamp.forEach((s, i) => { const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i]; if ([o, h, l, c].every((x) => x != null && isFinite(x))) k.push({ t: s * 1000, o, h, l, c }); });
+  while (k.length && k[k.length - 1].t + (+T) * 60000 > now) k.pop();                 // buang candle yang masih berjalan
+  if (k.length < 30) throw new Error("Yahoo: data kurang (" + k.length + " candle)");
+  const ageMin = (now - (k[k.length - 1].t + (+T) * 60000)) / 60000;
+  if (ageMin > (+T) * 3 + 20) throw new Error(`Yahoo: data sudah lama (${Math.round(ageMin)} menit): pasar tutup`);
+  return k;
+}
+export async function loadYahoo(sym, T) {
+  const ys = YAHOO_SYM[sym], iv = YAHOO_IV[+T];
+  if (!ys || !iv) throw new Error(`Yahoo: ${sym} ${T} tidak didukung`);
+  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?interval=${iv[0]}&range=${iv[1]}`;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch(u, { signal: c.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; crt-notifier)" } });
+    if (!r.ok) throw new Error("Yahoo: HTTP " + r.status);
+    return { k: parseYahoo(await r.json(), T), name: `Yahoo ${ys} (CADANGAN, harga bisa beda dari broker)` };
+  } finally { clearTimeout(t); }
+}
+// MT5 dulu; bila gagal dan cadangan tidak dimatikan, pakai Yahoo untuk TF dan H1 sekaligus (satu sumber, tidak dicampur).
+export async function loadPair(base, sym, T, offH, backup = true) {
+  try { return { b: await loadMt5(base, sym, T, offH), h: await loadMt5(base, sym, "60", offH), note: null }; }
+  catch (e) {
+    if (!backup) throw e;
+    try { return { b: await loadYahoo(sym, T), h: await loadYahoo(sym, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" }; }
+    catch (e2) { throw new Error(e.message + " | cadangan: " + e2.message); }
+  }
+}

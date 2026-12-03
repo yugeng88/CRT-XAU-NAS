@@ -33,6 +33,7 @@ jobs:
           MT5_OFF: ${{ vars.MT5_OFF }}
           TARGETS: ${{ vars.TARGETS }}
           CRT_CFG: ${{ vars.CRT_CFG }}
+          BACKUP: ${{ vars.BACKUP }}
       - name: Simpan penanda
         if: always()
         uses: actions/cache/save@v4

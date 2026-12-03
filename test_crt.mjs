@@ -107,3 +107,36 @@ test("SL di sisi salah hanya terjadi di mode pine; cancel membatalkan, extreme m
   const ext = runCrt(k, h1, { mode: "extreme" }).events.find((e) => e.type === "signal");   // SL pindah ke 94, sisi benar
   assert.ok(ext && ext.sl < ext.ent && ext.sl === 94);
 });
+
+// ---- data cadangan Yahoo (dengan fetch palsu, tanpa internet)
+import { parseYahoo, loadPair } from "./crt_engine.js";
+const yahooJson = (n, T, now) => {
+  const ts = [], o = [], h = [], l = [], c = [];
+  for (let i = n; i >= 1; i--) { ts.push(Math.floor((now - i * T * 60000 - T * 60000) / 1000)); o.push(100); h.push(101); l.push(99); c.push(100.5); }
+  ts.push(Math.floor((now - 60000) / 1000)); o.push(100); h.push(101); l.push(99); c.push(null); // candle berjalan, null
+  return { chart: { result: [{ timestamp: ts, indicators: { quote: [{ open: o, high: h, low: l, close: c }] } }] } };
+};
+test("parseYahoo: membuang candle null/berjalan dan menolak data kurang atau lama", () => {
+  const now = Date.now();
+  assert.equal(parseYahoo(yahooJson(40, 15, now), 15, now).length, 40);
+  assert.throws(() => parseYahoo(yahooJson(10, 15, now), 15, now), /kurang/);
+  assert.throws(() => parseYahoo(yahooJson(40, 15, now - 6 * 3600000), 15, now), /sudah lama/);
+  assert.throws(() => parseYahoo({ chart: { result: null, error: { description: "No data" } } }, 15, now), /No data/);
+});
+test("loadPair: MT5 gagal -> pakai Yahoo; BACKUP off -> error; MT5 sehat -> tanpa cadangan", async () => {
+  const realFetch = globalThis.fetch, now = Date.now();
+  try {
+    globalThis.fetch = async (u) => String(u).includes("yahoo")
+      ? { ok: true, status: 200, json: async () => yahooJson(60, String(u).includes("interval=60m") ? 60 : 15, now) }
+      : { ok: false, status: 404, json: async () => ({ error: "Belum ada data MT5" }) };
+    const r = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true);
+    assert.match(r.b.name, /CADANGAN/); assert.match(r.note, /MT5 gagal/); assert.ok(r.b.k.length >= 30 && r.h.k.length >= 30);
+    await assert.rejects(loadPair("http://mt5.test", "XAUUSD", "15", 0, false), /Belum ada data MT5/);
+    await assert.rejects(loadPair("http://mt5.test", "EURUSD", "15", 0, true), /tidak didukung/);
+  } finally { globalThis.fetch = realFetch; }
+});
+test("pesan memuat sumber hanya bila data cadangan", () => {
+  const sig = { type: "signal", dir: 1, ent: 103.5, sl: 98, risk: 5.5, tp: [109, 114.5, 120], R: [1, 2, 3], rangeLow: 100, rangeHigh: 110 };
+  assert.match(buildMessage("XAUUSD", 15, sig, "Yahoo XAUUSD=X (CADANGAN, harga bisa beda dari broker)").body, /Sumber: Yahoo/);
+  assert.doesNotMatch(buildMessage("XAUUSD", 15, sig, "MT5 Broker").body, /Sumber/);
+});

@@ -10,20 +10,26 @@
 //   MT5_OFF        selisih jam server MT5 terhadap UTC (bawaan 0, sama seperti aplikasi sebelumnya)
 //   TARGETS        bawaan XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60   (format SIMBOL:menit)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
+//   BACKUP         bawaan on; isi off untuk mematikan data cadangan Yahoo (hanya MT5)
 //   FRESH_CANDLES  berapa candle terakhir yang dianggap "baru" (bawaan 4)
 //   STATE_FILE     bawaan ./state.json       DRY_RUN=1  cetak saja, tidak mengirim
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runCrt, loadMt5, tfName } from "./crt_engine.js";
+import { runCrt, loadPair, tfName } from "./crt_engine.js";
 export { runCrt };
 
 // ---------------------------------------------------------------- pesan
 const fmt = (v, d = 2) => (v == null || isNaN(v) ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const sideOf = (d) => (d === 1 ? "LONG" : "SHORT");
 
-export function buildMessage(sym, T, e) {
+export function buildMessage(sym, T, e, src = "") {
   const tf = tfName[T] || "M" + T, side = sideOf(e.dir);
+  const m = _build(sym, T, e, tf, side);
+  if (src && /CADANGAN/.test(src)) m.body += "\nSumber: " + src;
+  return m;
+}
+function _build(sym, T, e, tf, side) {
   if (e.type === "signal") {
     const tps = e.tp.map((q, i) => `TP${i + 1} ${fmt(q)} (${e.R[i]}R)`).join("\n");
     return { title: `CRT ${sym} ${tf} · ${side} SNIPER @ ${fmt(e.ent)}`, priority: 4, tags: [e.dir === 1 ? "green_circle" : "red_circle", "dart"],
@@ -87,17 +93,17 @@ async function main() {
   let state = { seen: {} };
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); state.seen ||= {}; } catch { /* run pertama */ }
   const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60").split(",").map((x) => x.trim().split(":")).filter((x) => x[0] && x[1]);
-  const h1c = {};
+  const backup = (process.env.BACKUP || "on").toLowerCase() !== "off";
   let failed = 0, sent = 0, loadErr = 0;
   for (const [sym, T] of targets) {
     try {
-      const b = await loadMt5(base, sym, T, offH);
-      if (!h1c[sym]) h1c[sym] = await loadMt5(base, sym, "60", offH);
-      const { events } = runCrt(b.k, h1c[sym].k, cfg);
+      const { b, h, note } = await loadPair(base, sym, T, offH, backup);
+      if (note) console.log(`${sym} ${tfName[T] || "M" + T}: ${note}`);
+      const { events } = runCrt(b.k, h.k, cfg);
       const ev = collect(events, sym, +T, state, Date.now(), +(process.env.FRESH_CANDLES || 4));
-      console.log(`${sym} ${tfName[T] || "M" + T}: ${b.name}, ${b.k.length} candle, H1 ${h1c[sym].k.length}, ${events.filter((x) => x.type === "signal").length} sinyal di data, ${ev.length} notifikasi baru`);
+      console.log(`${sym} ${tfName[T] || "M" + T}: ${b.name}, ${b.k.length} candle, H1 ${h.k.length}, ${events.filter((x) => x.type === "signal").length} sinyal di data, ${ev.length} notifikasi baru`);
       for (const x of ev) {
-        const m = buildMessage(sym, +T, x.e);
+        const m = buildMessage(sym, +T, x.e, b.name);
         const r = await sendNtfy(m);
         if (r.ok) { state.seen[x.id] = Date.now(); sent++; } else { failed++; console.error("GAGAL kirim:", m.title, "->", r.error); }
       }
