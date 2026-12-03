@@ -152,6 +152,7 @@ test("Yahoo: '=' dikirim apa adanya (bukan %3D) dan jatuh ke GC=F bila XAUUSD=X 
     };
     const r = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true);
     assert.match(r.b.name, /GC=F/); assert.match(r.b.name, /futures/); assert.match(r.h.name, /GC=F/);
+    assert.match(r.note, /simbol dilewati: Yahoo XAUUSD=X: HTTP 404/);
     const y = urls.filter((u) => u.includes("yahoo"));
     assert.ok(y.every((u) => !u.includes("%3D")));
     assert.ok(y.some((u) => u.includes("/chart/XAUUSD=X?")) && y.some((u) => u.includes("/chart/GC=F?")));

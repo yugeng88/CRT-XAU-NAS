@@ -148,7 +148,7 @@ export async function loadPair(base, sym, T, offH, backup = true) {
     if (!cands) throw new Error(e.message + " | cadangan: " + sym + " tidak didukung");
     const errs = [];
     for (const ys of cands) {
-      try { return { b: await loadYahoo(ys, T), h: await loadYahoo(ys, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" }; }
+      try { return { b: await loadYahoo(ys, T), h: await loadYahoo(ys, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" + (errs.length ? " | simbol dilewati: " + errs.join("; ") : "") }; }
       catch (e2) { errs.push(e2.message); }
     }
     throw new Error(e.message + " | cadangan: " + errs.join("; "));

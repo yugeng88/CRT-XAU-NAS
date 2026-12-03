@@ -1,5 +1,7 @@
-CRT SNIPER v4 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v5 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v5: log menampilkan alasan XAUUSD=X dilewati saat memakai GC=F. Berubah: crt_engine.js, test_crt.mjs. Cukup unggah dua file itu.
 
 PERUBAHAN v4: perbaikan Yahoo HTTP 404 (tanda = pada simbol tidak lagi di-encode); bila XAUUSD=X gagal, dicoba GC=F (futures emas, harga bisa beda dari spot). Berubah: crt_engine.js, test_crt.mjs (15 tes). Cukup unggah dua file itu.
 
