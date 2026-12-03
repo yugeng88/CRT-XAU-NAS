@@ -1,0 +1,112 @@
+// Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
+// Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
+export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
+const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "cancel" }; // sama dengan input bawaan Pine
+
+// ---------------------------------------------------------------- mesin CRT (mengikuti urutan logika Pine bar demi bar)
+// k  : candle timeframe chart (tertutup), urut naik {t,o,h,l,c}
+// h1 : candle H1 tertutup, urut naik
+// Kembalikan { events } ; events: {type:"signal"|"hit", ...}
+export function runCrt(k, h1, cfg = {}) {
+  const c = { ...DEF, ...cfg }, R = [c.tp1, c.tp2, c.tp3], W = RANGE_TF * 60000;
+  const events = [];
+  let p = -1, lastRng = null;
+  let pDir = 0, pBar = null, pExt = null, pTgt = null, pRng = [null, null]; // setup sweep yang menunggu konfirmasi
+  let act = false, dir = 0, sigBar = null, ent = 0, sl = 0, tp = [0, 0, 0], tp1Hit = false, tp2Hit = false, lastTp = null, sigKey = "";
+  const reset = () => { pDir = 0; pBar = null; pExt = null; pTgt = null; };
+
+  for (let i = 0; i < k.length; i++) {
+    const b = k[i];
+    // range = H1 sebelum H1 yang memuat bar ini (setara high[1]/low[1] dengan lookahead_on)
+    const cs = Math.floor(b.t / W) * W;
+    while (p + 1 < h1.length && h1[p + 1].t <= cs) p++;
+    const prev = p < 0 ? -1 : (h1[p].t === cs ? p - 1 : p);
+    const rng = prev >= 0 ? h1[prev] : null;
+    const rH = rng ? rng.h : null, rL = rng ? rng.l : null;
+    lastRng = rng ? { h: rH, l: rL } : null;
+
+    const bullSweep = rL != null && b.l < rL && b.c > rL;
+    const bearSweep = rH != null && b.h > rH && b.c < rH;
+
+    if (pDir !== 0 && i - pBar > c.maxWait) reset();
+    if (bullSweep && !bearSweep) { pDir = 1; pBar = i; pExt = b.l; pTgt = rH; pRng = [rL, rH]; }
+    else if (bearSweep && !bullSweep) { pDir = -1; pBar = i; pExt = b.h; pTgt = rL; pRng = [rL, rH]; }
+
+    if (pDir === 1 && b.h >= pTgt) reset();
+    else if (pDir === -1 && b.l <= pTgt) reset();
+
+    // Mode perbaikan (bukan Pine persis): "cancel" = batal bila harga menembus ekstrem sweep tanpa reclaim; "extreme" = SL di ekstrem terendah/tertinggi sejak sweep.
+    if (c.mode === "cancel") { if (pDir === 1 && i > pBar && b.l < pExt) reset(); else if (pDir === -1 && i > pBar && b.h > pExt) reset(); }
+    else if (c.mode === "extreme") { if (pDir === 1 && i > pBar) pExt = Math.min(pExt, b.l); else if (pDir === -1 && i > pBar) pExt = Math.max(pExt, b.h); }
+
+    const pv = i > 0 ? k[i - 1] : null;
+    const okSide = (d) => c.mode === "pine" || (d === 1 ? b.c > pExt : b.c < pExt);   // SL harus di sisi yang benar
+    const longSig = pDir === 1 && i > pBar && pv && b.c > pv.h && b.c > b.o && !act && okSide(1);
+    const shortSig = pDir === -1 && i > pBar && pv && b.c < pv.l && b.c < b.o && !act && okSide(-1);
+
+    if (longSig || shortSig) {
+      act = true; dir = longSig ? 1 : -1; sigBar = i; ent = b.c; sl = pExt;
+      const risk = Math.abs(ent - sl);
+      tp = R.map((r) => ent + dir * risk * r);
+      tp1Hit = false; tp2Hit = false; lastTp = null; sigKey = String(b.t);
+      events.push({ type: "signal", i, t: b.t, closeT: b.t, dir, ent, sl, risk, tp, R, rangeLow: pRng[0], rangeHigh: pRng[1], key: sigKey });
+    }
+
+    if (act && i > sigBar) {
+      const stopNow = dir === 1 ? b.l <= sl : b.h >= sl;
+      const t1 = !tp1Hit && (dir === 1 ? b.h >= tp[0] : b.l <= tp[0]);
+      const t2 = !tp2Hit && (dir === 1 ? b.h >= tp[1] : b.l <= tp[1]);
+      const t3 = dir === 1 ? b.h >= tp[2] : b.l <= tp[2];
+      if (stopNow || t1 || t2 || t3) {
+        const name = stopNow ? "SL" : t3 ? "TP3" : t2 ? "TP2" : "TP1";
+        const price = stopNow ? sl : t3 ? tp[2] : t2 ? tp[1] : tp[0];
+        const lastBefore = lastTp ? { ...lastTp } : null;
+        if (!stopNow) {
+          lastTp = { name, price };
+          tp1Hit = tp1Hit || t1 || t2 || t3;
+          tp2Hit = tp2Hit || t2 || t3;
+        }
+        events.push({ type: "hit", i, t: b.t, closeT: b.t, dir, name, price, lastTp: stopNow ? lastBefore : null, key: sigKey, ent, sl });
+        if (stopNow || t3) { act = false; dir = 0; sigBar = null; tp1Hit = false; tp2Hit = false; }
+      }
+    }
+    if (longSig || shortSig) reset();
+  }
+  return { events, range: lastRng, pending: pDir !== 0 ? { dir: pDir, ext: pExt, waitLeft: c.maxWait - (k.length - 1 - pBar) } : null };
+}
+
+// ---------------------------------------------------------------- data MT5
+export const tfName = { 5: "M5", 15: "M15", 30: "M30", 60: "H1" };
+const toJson = async (u, ms = 15000) => {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { signal: c.signal }); const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j }; }
+  finally { clearTimeout(t); }
+};
+const agg = (k, min) => {
+  const w = min * 60000, o = [];
+  for (const x of k) {
+    const b = Math.floor(x.t / w) * w, l = o[o.length - 1];
+    if (l && l.t === b) { l.h = Math.max(l.h, x.h); l.l = Math.min(l.l, x.l); l.c = x.c; }
+    else o.push({ t: b, o: x.o, h: x.h, l: x.l, c: x.c });
+  }
+  return o;
+};
+export async function loadMt5(base, sym, T, offH = 0) {
+  const get = (n) => toJson(`${base}/api/candles?symbol=${sym}&tf=${n}`);
+  const old = (x, n) => x.age != null && x.age > (+n) * 60 + 900;
+  let { ok, status, j } = await get(tfName[T]);
+  let fromM5 = false;
+  if ((ok && old(j, T)) || (!ok && T !== "5")) {
+    if (T !== "5") { const m = await get("M5"); if (m.ok && !old(m.j, 5)) { ({ ok, status, j } = m); fromM5 = true; } }
+  }
+  if (!ok) throw new Error(j.error || "HTTP " + status);
+  if (!fromM5 && old(j, T)) throw new Error(`data MT5 sudah lama (${Math.round(j.age / 60)} menit): EA mati atau pasar tutup`);
+  const off = (+offH || 0) * 3600000;
+  let k = j.rows.map((x) => ({ t: x[0] * 1000 - off, o: x[1], h: x[2], l: x[3], c: x[4] }));
+  if (fromM5) k = agg(k, +T).slice(1);
+  const snap = Date.now() - (j.age || 0) * 1000;
+  while (k.length && k[k.length - 1].t + (+T) * 60000 > snap) k.pop();   // buang candle yang masih berjalan
+  if (k.length < 30) throw new Error("data MT5 kurang (" + k.length + " candle)");
+  return { k, name: "MT5 " + (j.broker || sym) };
+}
+

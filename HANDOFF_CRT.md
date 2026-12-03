@@ -1,0 +1,44 @@
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (3 Des 2026)
+
+Tempel file ini di awal sesi baru agar Claude langsung paham.
+
+## Tujuan
+Aplikasi baru khusus sinyal CRT (indikator Pine "CRT Sniper Entry" v6), terpisah dari aplikasi sinyal XAUUSD. Halaman web + notifikasi ntfy ke iPhone, candle dari MT5 via sinyal-xauusd.vercel.app (hanya dibaca).
+
+## Yang sudah dilakukan
+- Diperiksa: crt_engine.js sudah setara Pine (urutan logika, SL dulu bila satu bar, batal bila sisi lawan tersentuh). 7 tes lama lulus.
+- Ditemukan celah di Pine DAN mesin JS: setup tetap hidup setelah harga menembus ekstrem sweep tanpa reclaim. Akibatnya sinyal bisa keluar dengan entry sudah melewati SL.
+  Jumlah sinyal seperti itu (data MT5, mode Pine): M5 497 dari 2835, M15 153 dari 1150, M30 59 dari 615, H1 24 dari 261.
+- Perbaikan: mode "cancel" (bawaan baru), "extreme" (opsional), "pine" (persis lama). 4 tes baru, total 11 lulus.
+- Dibuat backtest.mjs (mesin yang sama dengan app).
+
+## Hasil backtest (spread 0,3; R per trade; selesai = kena SL atau TP3)
+| TF | Pine persis (tahan TP3) | cancel (tahan TP3) | cancel win-rate TP1 | trade cancel |
+|---|---|---|---|---|
+| M5 | -0,305 | -0,049 | 49,5% | 1990 |
+| M15 | -0,176 | -0,005 | 48,9% | 859 |
+| M30 | -0,092 | +0,141 | 51,9% | 445 |
+| H1 | -0,073 | +0,156 | 52,6% | 190 |
+Kesimpulan jujur: Pine persis merugi di semua TF. Mode cancel jauh lebih baik, tetapi M5/M15 hanya impas dan M30/H1 positif tipis dengan sampel kecil (galat baku sekitar 0,1 R), jadi BELUM terbukti untung. Satu data, satu periode, tiga mode diuji.
+
+## Patch untuk Pine (letakkan tepat sebelum baris `longSignal = ...`)
+```pine
+if pendingDirection == 1 and bar_index > pendingBar and low < pendingExtreme
+    pendingDirection := 0
+    pendingBar := na
+    pendingExtreme := na
+    pendingTarget := na
+else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtreme
+    pendingDirection := 0
+    pendingBar := na
+    pendingExtreme := na
+    pendingTarget := na
+```
+
+## Langkah berikutnya (urut)
+1. Jalankan `node --test test_crt.mjs` di komputer (harus 11 lulus).
+2. Buat repo GitHub baru, upload file, workflow, secret topic ntfy (lihat BACA_DULU.txt).
+3. Matikan notifikasi ICT lama.
+4. Forward-test di demo minimal 4 minggu, fokus M30 dan H1; catat hasil.
+5. Opsional: tambah panel statistik (win-rate, R) di index.html; tambah filter (sesi, tren H1) dan ukur dengan backtest.mjs sebelum dipakai.
+6. Jangan taruh topic ntfy di repo publik; ganti bila sempat terbagikan.

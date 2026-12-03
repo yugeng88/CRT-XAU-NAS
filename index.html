@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRT Sniper · XAUUSD</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--tx:#e6e8ec;--mu:#8a90a0;--g:#089981;--r:#f23645;--b:#5b9cf6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,system-ui,sans-serif;padding:14px;max-width:760px;margin:auto}
+h1{font-size:18px;margin:0 0 2px}.mu{color:var(--mu);font-size:12px}
+.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;padding:9px;border:1px solid #2a2f3a;background:var(--card);color:var(--tx);border-radius:8px;font-size:15px}
+.tabs button.on{background:var(--b);border-color:var(--b);color:#fff}
+.card{background:var(--card);border-radius:10px;padding:12px;margin-bottom:12px}
+.big{font-size:18px;font-weight:600}.g{color:var(--g)}.r{color:var(--r)}.b{color:var(--b)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px;margin-top:8px}
+svg{width:100%;height:auto;display:block}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #232733;font-size:13px}
+.row:first-child{border-top:0}
+</style></head><body>
+<h1>CRT Sniper · XAUUSD</h1>
+<div class="mu" id="src">Memuat…</div>
+<div class="tabs" id="tabs"></div>
+<div class="card" id="status"></div>
+<div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
+<div class="card"><b>Riwayat pada data yang dimuat</b><div id="hist" style="margin-top:6px"></div></div>
+<div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
+<script type="module">
+import { runCrt, loadMt5 } from "./crt_engine.js";
+const BASE = new URLSearchParams(location.search).get("mt5") || "https://sinyal-xauusd.vercel.app", SYM = "XAUUSD";
+const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
+let T = localStorage.getItem("crtTf") || "15", busy = false;
+const $ = (id) => document.getElementById(id);
+const f = (v) => v == null ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const wib = (t) => new Date(t).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+$("tabs").innerHTML = TFS.map(([m, n]) => `<button data-t="${m}">${n}</button>`).join("");
+$("tabs").onclick = (e) => { const t = e.target.dataset.t; if (t) { T = t; try { localStorage.setItem("crtTf", t); } catch {} load(); } };
+
+function chart(k, rng, trade) {
+  const n = Math.min(80, k.length), v = k.slice(-n), W = 700, Hh = 300, pad = 6, cw = (W - 70) / n;
+  const lv = [...v.flatMap((x) => [x.h, x.l])]; if (rng) lv.push(rng.h, rng.l); if (trade) lv.push(trade.sl, trade.tp[2], trade.ent);
+  const hi = Math.max(...lv), lo = Math.min(...lv), y = (p) => pad + (hi - p) / (hi - lo || 1) * (Hh - 2 * pad);
+  let s = "";
+  const line = (p, c, d, tx) => { s += `<line x1="0" x2="${W - 66}" y1="${y(p)}" y2="${y(p)}" stroke="${c}" stroke-width="1" ${d ? `stroke-dasharray="${d}"` : ""}/><text x="${W - 64}" y="${y(p) + 4}" fill="${c}" font-size="11">${tx} ${f(p)}</text>`; };
+  if (rng) { line(rng.h, "#5b9cf6", "", "H1 H"); line(rng.l, "#5b9cf6", "", "H1 L"); }
+  if (trade) { line(trade.ent, "#5b9cf6", "4 3", "ENTRY"); line(trade.sl, "#f23645", "4 3", "SL"); trade.tp.forEach((p, i) => line(p, "#089981", "2 3", "TP" + (i + 1))); }
+  v.forEach((x, i) => { const c = x.c >= x.o ? "#089981" : "#f23645", cx = i * cw + cw / 2;
+    s += `<line x1="${cx}" x2="${cx}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${c}"/><rect x="${cx - cw * .35}" y="${y(Math.max(x.o, x.c))}" width="${cw * .7}" height="${Math.max(1, Math.abs(y(x.o) - y(x.c)))}" fill="${c}"/>`; });
+  $("ch").innerHTML = s;
+}
+
+function show(k, h1, A) {
+  const ev = A.events, sigs = ev.filter((e) => e.type === "signal"), last = sigs[sigs.length - 1];
+  const hits = last ? ev.filter((e) => e.type === "hit" && e.key === last.key) : [], end = hits.find((h) => h.name === "SL" || h.name === "TP3");
+  let st = "Belum ada sinyal pada data ini", cls = "mu", trade = null;
+  if (last) {
+    const lastHit = hits[hits.length - 1];
+    st = end ? `Terakhir: ${last.dir === 1 ? "LONG" : "SHORT"} selesai (${end.name})` : `Posisi aktif: ${last.dir === 1 ? "LONG" : "SHORT"}${lastHit ? " · " + lastHit.name + " tercapai" : ""}`;
+    cls = last.dir === 1 ? "g" : "r"; if (!end) trade = last; else trade = null;
+  }
+  const pend = !trade && A.pending ? `<div class="mu">Menunggu konfirmasi ${A.pending.dir === 1 ? "LONG" : "SHORT"} (sweep terdeteksi, sisa ±${Math.max(0, A.pending.waitLeft)} bar)</div>` : "";
+  const sg = last || null;
+  $("status").innerHTML = `<div class="big ${cls}">${st}</div>${pend}` + (sg ? `<div class="grid"><div>Entry <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");
+  chart(k, A.range, trade);
+  $("legend").textContent = `Chart ${TFS.find((x) => x[0] === T)[1]} · 80 candle terakhir · garis biru = range H1`;
+  $("hist").innerHTML = ev.slice(-12).reverse().map((e) => `<div class="row"><span>${wib(e.t + T * 60000)}</span><span class="${e.dir === 1 ? "g" : "r"}">${e.dir === 1 ? "LONG" : "SHORT"} ${e.type === "signal" ? "SINYAL @ " + f(e.ent) : e.name + " " + f(e.price)}</span></div>`).join("") || '<span class="mu">Tidak ada kejadian</span>';
+}
+
+async function load() {
+  if (busy) return; busy = true;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === T));
+  try {
+    const b = await loadMt5(BASE, SYM, T, 0), h = await loadMt5(BASE, SYM, "60", 0);
+    const md = new URLSearchParams(location.search).get("mode"); show(b.k, h.k, runCrt(b.k, h.k, md ? { mode: md } : {}));
+    $("src").textContent = `${b.name} · ${b.k.length} candle · diperbarui ${new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" })} WIB`;
+  } catch (e) { $("src").textContent = "Gagal memuat data MT5: " + e.message; }
+  busy = false;
+}
+load(); setInterval(load, 60000);
+</script></body></html>

@@ -1,0 +1,109 @@
+// Uji: node --test test_crt.mjs   (tanpa internet)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runCrt } from "./crt_engine.js";
+import { collect, buildMessage } from "./crt_notify.mjs";
+
+const H = 3600000, M5 = 300000, T0 = Date.UTC(2026, 10, 24, 0, 0, 0);
+const h1 = [{ t: T0, o: 100, h: 110, l: 100, c: 105 }];           // range H1 pertama: low 100, high 110
+const bar = (n, o, h, l, c) => ({ t: T0 + H + n * M5, o, h, l, c }); // bar di jam ke-2 (range = H1 pertama)
+
+test("LONG: sweep low + reclaim, konfirmasi, lalu TP1 -> TP2 -> TP3", () => {
+  const k = [
+    bar(0, 103, 104, 102, 103),
+    bar(1, 102, 103, 98, 101),     // sweep: low 98 < 100, close 101 > 100
+    bar(2, 101, 102.5, 100.5, 102),// konfirmasi: close 102 > high[1]=103? belum
+    bar(3, 102, 104, 101.5, 103.5),// close 103.5 > high[1]=102.5 dan > open => sinyal, entry 103.5, SL 98, risiko 5.5
+    bar(4, 103.5, 109.1, 103, 109), // TP1 = 109 -> hit
+    bar(5, 109, 114.6, 108, 114),   // TP2 = 114.5 -> hit
+    bar(6, 114, 120.1, 113, 120),   // TP3 = 120 -> hit
+  ];
+  const { events } = runCrt(k, h1, { mode: "pine" });
+  const sig = events.filter((e) => e.type === "signal");
+  assert.equal(sig.length, 1);
+  assert.equal(sig[0].dir, 1); assert.equal(sig[0].ent, 103.5); assert.equal(sig[0].sl, 98);
+  assert.deepEqual(sig[0].tp, [109, 114.5, 120]);
+  assert.deepEqual(events.filter((e) => e.type === "hit").map((e) => e.name), ["TP1", "TP2", "TP3"]);
+});
+
+test("SHORT: sweep high + reclaim, lalu SL; stop dan target di bar sama dihitung SL", () => {
+  const k = [
+    bar(0, 107, 108, 106, 107),
+    bar(1, 108, 112, 107, 109),    // sweep high: 112 > 110, close 109 < 110
+    bar(2, 109, 109.5, 106, 106.5),// close < low[1]=107 dan < open => SHORT entry 106.5 SL 112 risiko 5.5
+    bar(3, 106.5, 112.2, 100, 101),// kena SL 112 dan TP1 101 di bar sama -> SL
+  ];
+  const { events } = runCrt(k, h1);
+  assert.equal(events[0].type, "signal"); assert.equal(events[0].dir, -1); assert.equal(events[0].sl, 112);
+  assert.equal(events[1].name, "SL"); assert.equal(events.length, 2);
+});
+
+test("setup dibatalkan bila sisi lawan range tersentuh sebelum konfirmasi", () => {
+  const k = [bar(0, 103, 104, 102, 103), bar(1, 102, 103, 98, 101), bar(2, 101, 111, 100.5, 101.5), bar(3, 101.5, 105, 101, 104)];
+  assert.equal(runCrt(k, h1).events.length, 0);
+});
+
+test("setup kedaluwarsa setelah maxWait bar", () => {
+  const k = [bar(0, 103, 104, 102, 103), bar(1, 102, 103, 98, 101)];
+  for (let n = 2; n < 14; n++) k.push(bar(n, 101, 102, 100.5, 101.2 - (n % 2) * 0.2)); // tidak pernah konfirmasi
+  k.push(bar(14, 101, 106, 100.8, 105));                                                 // konfirmasi terlambat (>8 bar)
+  assert.equal(runCrt(k, h1).events.length, 0);
+});
+
+test("selama posisi aktif tidak ada sinyal baru", () => {
+  const k = [
+    bar(0, 103, 104, 102, 103), bar(1, 102, 103, 98, 101), bar(2, 101, 102.5, 100.5, 102), bar(3, 102, 104, 101.5, 103.5),
+    bar(4, 103.5, 105, 99, 100.2),                  // sweep baru? low 99 < 100, close 100.2 > 100 (posisi masih aktif)
+    bar(5, 100.2, 106, 100.1, 105.5),               // konfirmasi, tapi posisi aktif -> tidak ada sinyal kedua
+  ];
+  assert.equal(runCrt(k, h1).events.filter((e) => e.type === "signal").length, 1);
+});
+
+test("collect: segar dikirim sekali; TP hanya bila sinyal sudah dikirim; data lama tidak membanjiri", () => {
+  const T = 5, now = Date.now(), t0 = now - 2 * M5;
+  const sig = { type: "signal", t: t0, key: String(t0), dir: 1, ent: 1, sl: 0, risk: 1, tp: [2, 3, 4], R: [1, 2, 3], rangeLow: 0, rangeHigh: 5 };
+  const hit = { type: "hit", t: now - M5, key: String(t0), dir: 1, name: "TP1", price: 2, ent: 1, sl: 0 };
+  const st = { seen: {} };
+  let ev = collect([sig, hit], "XAUUSD", T, st, now);
+  assert.deepEqual(ev.map((x) => x.id.split("|")[1]), ["sig", "TP1"]);
+  for (const x of ev) st.seen[x.id] = 1;
+  assert.equal(collect([sig, hit], "XAUUSD", T, st, now).length, 0);
+  assert.equal(collect([{ ...sig, t: now - 600 * M5, key: "old" }], "XAUUSD", T, { seen: {} }, now).length, 0);
+  assert.equal(collect([hit], "XAUUSD", T, { seen: {} }, now).length, 0);   // TP tanpa sinyal terkirim: dilewati
+});
+
+test("isi pesan", () => {
+  const sig = { type: "signal", dir: 1, ent: 103.5, sl: 98, risk: 5.5, tp: [109, 114.5, 120], R: [1, 2, 3], rangeLow: 100, rangeHigh: 110 };
+  const m = buildMessage("XAUUSD", 5, sig);
+  assert.match(m.title, /CRT XAUUSD M5 · LONG SNIPER @ 103.50/); assert.match(m.body, /TP3 120.00 \(3R\)/);
+  const s = buildMessage("XAUUSD", 15, { type: "hit", dir: -1, name: "SL", price: 112, lastTp: { name: "TP1", price: 101 }, ent: 106.5 });
+  assert.match(s.title, /SHORT SL HIT 112.00/); assert.match(s.body, /TP1 101.00/);
+});
+
+// ---- mode perbaikan (lihat README: "cancel" = bawaan app; "pine" = persis indikator Pine)
+const failedReclaim = () => [
+  bar(0, 103, 104, 102, 103),
+  bar(1, 102, 103, 98, 101),        // sweep: low 98, close 101 (reclaim)
+  bar(2, 101, 101.2, 97, 99),       // harga turun lagi menembus ekstrem sweep (97 < 98) dan close 99 < 100: reclaim gagal
+  bar(3, 100.2, 102, 100.1, 101.5), // bounce: close 101.5 > high[1]=101.2 dan bullish
+];
+test("mode pine: tetap memberi sinyal walau ekstrem sweep sudah ditembus lagi (perilaku Pine)", () => {
+  const sig = runCrt(failedReclaim(), h1, { mode: "pine" }).events.filter((e) => e.type === "signal");
+  assert.equal(sig.length, 1); assert.equal(sig[0].sl, 98);
+});
+test("mode cancel (bawaan): setup batal bila ekstrem sweep ditembus lagi", () => {
+  assert.equal(runCrt(failedReclaim(), h1).events.length, 0);
+});
+test("mode extreme: SL di ekstrem terendah sejak sweep", () => {
+  const sig = runCrt(failedReclaim(), h1, { mode: "extreme" }).events.filter((e) => e.type === "signal");
+  assert.equal(sig.length, 1); assert.equal(sig[0].sl, 97);
+});
+test("SL di sisi salah hanya terjadi di mode pine; cancel membatalkan, extreme menggeser SL", () => {
+  // entry 96 < SL 98 untuk LONG: hanya mungkin di mode pine
+  const k = [bar(0, 103, 104, 102, 103), bar(1, 102, 103, 98, 101), bar(2, 95, 95.5, 94, 94.5), bar(3, 94.6, 96.2, 94.5, 96)];
+  const pine = runCrt(k, h1, { mode: "pine" }).events.find((e) => e.type === "signal");
+  assert.ok(pine && pine.sl >= pine.ent);
+  assert.equal(runCrt(k, h1, { mode: "cancel" }).events.filter((e) => e.type === "signal").length, 0);
+  const ext = runCrt(k, h1, { mode: "extreme" }).events.find((e) => e.type === "signal");   // SL pindah ke 94, sisi benar
+  assert.ok(ext && ext.sl < ext.ent && ext.sl === 94);
+});

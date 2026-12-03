@@ -1,0 +1,20 @@
+CRT SNIPER v2 - halaman web + notifikasi ntfy (iPhone)
+Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v2 (hasil backtest 100.000 candle M5, 27 Jun 2025 - 24 Nov 2026)
+- Mode bawaan "cancel": setup batal bila harga menembus lagi ekstrem sweep sebelum konfirmasi.
+  Di Pine asli setup tetap hidup, sehingga 9-17% sinyal keluar dengan entry sudah di bawah/atas SL (langsung kena SL).
+- Mode lain lewat variabel CRT_CFG: {"mode":"pine"} (persis Pine) atau {"mode":"extreme"} (SL di ekstrem terendah/tertinggi sejak sweep).
+- Alat baru: node backtest.mjs mt5_seed_xauusd_m5.csv.gz 0.3 cancel   (argumen: file, spread, mode)
+
+FILE YANG DIUPLOAD KE REPO (root): index.html, crt_engine.js, crt_notify.mjs, package.json, test_crt.mjs, backtest.mjs
+Lalu buat .github/workflows/crt-notify.yml dari isi crt-notify.yml.txt.
+mt5_seed_xauusd_m5.csv.gz hanya untuk backtest di komputer, tidak wajib diupload.
+
+LANGKAH PASANG: sama seperti panduan v1
+A. App ntfy di iPhone > subscribe topic CRT milik Anda (rahasiakan; jangan taruh di file repo publik).
+B. GitHub: repo baru, upload file, buat workflow, secret CRT_NTFY_TOPIC, Actions > Run workflow.
+C. Settings > Pages > main / root untuk halaman web.
+
+UJI: node --test test_crt.mjs  (11 tes harus lulus)
+Alat bantu analisis, bukan rekomendasi transaksi. Hasil backtest masa lalu bukan jaminan.
