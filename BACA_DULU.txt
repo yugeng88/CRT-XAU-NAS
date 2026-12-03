@@ -1,5 +1,12 @@
-CRT SNIPER v8 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v9 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v9: HALAMAN WEB JUGA PAKAI TWELVE DATA BILA MT5 BELUM AKTIF
+- Halaman selalu mencoba MT5 dulu. Hanya bila MT5 gagal DAN kunci sudah diisi, halaman memakai Twelve Data. Bila EA hidup, Twelve tidak disentuh sama sekali.
+- Kunci diisi lewat tautan di bagian bawah halaman ("Atur kunci Twelve Data"), disimpan HANYA di perangkat/browser itu, tidak di repo.
+- Twelve diambil sekali per candle baru dan hasilnya disimpan di browser; halaman yang tidak terlihat tidak memuat ulang. Jatah 800/hari dipakai bersama notifier.
+- Belum bisa dipastikan Twelve Data mengizinkan permintaan dari browser; bila diblokir, halaman menulis alasannya.
+- Berubah: index.html saja (tidak memicu run workflow).
 
 PERUBAHAN v8: SEMUA TF (M5, M15, M30, H1) MUAT DI JATAH TWELVE DATA
 - Cadangan Twelve Data hanya diambil SEKALI per candle baru (M5 tiap 5 menit, M15 tiap 15, M30 tiap 30, H1 tiap jam); H1 disimpan di state.json dan dipakai ulang. Perkiraan maksimum sekitar 456 permintaan/hari bila EA mati terus (jatah gratis 800, batas program 700).

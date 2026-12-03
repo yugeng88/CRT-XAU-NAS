@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v8, 3 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v9, 3 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -46,6 +46,7 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - v6: Twelve Data (XAU/USD spot) jadi cadangan pertama sebelum Yahoo; butuh secret TWELVE_KEY; penghitung jatah harian di state.json (TD_BUDGET bawaan 700 dari 800 gratis); cache H1 per run; kunci disamarkan di error. 20 tes lulus, belum diuji dengan kunci asli. Saran TARGETS=XAUUSD:30,XAUUSD:60 agar muat di jatah. Belum dipastikan apakah akun gratis boleh XAU/USD; bila ditolak, log akan menunjukkan pesan Twelve Data.
 - v7: workflow punya pemicu push (file .js/.mjs/package.json/workflow). Log v5 di repo: XAUUSD=X HTTP 404 untuk semua TF (Yahoo tidak menyediakan), GC=F bekerja (M5 13406, M15 4482, M30 2243, H1 1124 candle), 0 target gagal.
 - v8: log pengguna membuktikan Twelve Data XAU/USD jalan di akun gratis (H1 499 candle, 2 notifikasi terkirim). TARGETS pengguna terketik huruf kecil (xauusd) sehingga M30 gagal: sekarang di-uppercase. Cadangan dibatasi sekali per candle baru + H1 disimpan di state (tdc) agar 4 TF muat (~456 permintaan/hari). 22 tes lulus.
+- v9: index.html memakai Twelve Data sebagai cadangan (kunci di localStorage perangkat, throttle per candle) bila MT5 gagal. Ide tertunda: jangan kirim notifikasi untuk sinyal lama yang sudah selesai (SL/TP3) sebelum sempat dikirim; pada run pertama Twelve aktif, SHORT H1 + SL HIT lama terkirim berbarengan.
 
 ## Langkah berikutnya (urut)
 1. Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.

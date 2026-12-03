@@ -20,9 +20,10 @@ svg{width:100%;height:auto;display:block}
 <div class="card" id="status"></div>
 <div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
 <div class="card"><b>Riwayat pada data yang dimuat</b><div id="hist" style="margin-top:6px"></div></div>
+<div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-import { runCrt, loadMt5 } from "./crt_engine.js";
+import { runCrt, loadMt5, loadTwelve, TD_SYM } from "./crt_engine.js";
 const BASE = new URLSearchParams(location.search).get("mt5") || "https://sinyal-xauusd.vercel.app", SYM = "XAUUSD";
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
@@ -62,15 +63,49 @@ function show(k, h1, A) {
   $("hist").innerHTML = ev.slice(-12).reverse().map((e) => `<div class="row"><span>${wib(e.t + T * 60000)}</span><span class="${e.dir === 1 ? "g" : "r"}">${e.dir === 1 ? "LONG" : "SHORT"} ${e.type === "signal" ? "SINYAL @ " + f(e.ent) : e.name + " " + f(e.price)}</span></div>`).join("") || '<span class="mu">Tidak ada kejadian</span>';
 }
 
+// ---- cadangan Twelve Data (hanya bila MT5 gagal dan kunci sudah diisi; kunci hanya di perangkat ini, bukan di repo)
+const getKey = () => { try { return localStorage.getItem("crtTdKey") || ""; } catch { return ""; } };
+const bk = (tf) => Math.floor(Date.now() / (tf * 60000));
+async function tdGet(tf) {                       // sekali per candle baru; hasil disimpan agar jatah 800/hari awet
+  const ck = "crtTd_" + tf; let c = null;
+  try { c = JSON.parse(localStorage.getItem(ck)); } catch {}
+  if (c && c.b === bk(tf)) { if (c.err) throw new Error(c.err); if (c.ok) return c.r; }
+  let r;
+  try { r = await loadTwelve(TD_SYM[SYM], tf, getKey()); }
+  catch (e) {
+    let m = e.message; if (/Failed to fetch|Load failed|NetworkError/i.test(m)) m = "Twelve Data tidak terjangkau dari browser (mungkin diblokir)";
+    if (/sudah lama/.test(m)) { try { localStorage.setItem(ck, JSON.stringify({ b: bk(tf), err: m })); } catch {} }   // pasar tutup: jangan ulangi sampai candle berikutnya
+    throw new Error(m);
+  }
+  const ok = r.k[r.k.length - 1].t + tf * 60000 >= bk(tf) * tf * 60000;
+  const out = { k: r.k.slice(-300), name: r.name };
+  try { localStorage.setItem(ck, JSON.stringify({ b: bk(tf), ok, r: out })); } catch {}
+  return out;
+}
+$("tdkey").onclick = () => {
+  const v = prompt("Tempel API key Twelve Data (hanya disimpan di perangkat ini). Kosongkan untuk menghapus.", getKey());
+  if (v === null) return;
+  try { v.trim() ? localStorage.setItem("crtTdKey", v.trim()) : localStorage.removeItem("crtTdKey"); } catch {}
+  refreshKeyLabel(); load();
+};
+const refreshKeyLabel = () => { $("tdkey").textContent = getKey() ? "Kunci Twelve Data: terpasang (ketuk untuk ubah/hapus)" : "Atur kunci Twelve Data (cadangan bila MT5 belum aktif)"; };
+refreshKeyLabel();
+
 async function load() {
   if (busy) return; busy = true;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === T));
   try {
-    const b = await loadMt5(BASE, SYM, T, 0), h = await loadMt5(BASE, SYM, "60", 0);
+    let b, h;
+    try { b = await loadMt5(BASE, SYM, T, 0); h = await loadMt5(BASE, SYM, "60", 0); }       // MT5 selalu dicoba dulu; bila sehat, Twelve tidak disentuh
+    catch (e) {
+      if (!getKey()) throw new Error(e.message + " | Isi kunci Twelve Data di bagian bawah halaman untuk memakai data cadangan.");
+      try { b = +T === 60 ? await tdGet(60) : await tdGet(+T); h = +T === 60 ? b : await tdGet(60); }
+      catch (e2) { throw new Error(e.message + " | cadangan: " + e2.message); }
+    }
     const md = new URLSearchParams(location.search).get("mode"); show(b.k, h.k, runCrt(b.k, h.k, md ? { mode: md } : {}));
     $("src").textContent = `${b.name} · ${b.k.length} candle · diperbarui ${new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" })} WIB`;
-  } catch (e) { $("src").textContent = "Gagal memuat data MT5: " + e.message; }
+  } catch (e) { $("src").textContent = "Gagal memuat data: " + e.message; }
   busy = false;
 }
-load(); setInterval(load, 60000);
+load(); setInterval(() => { if (!document.hidden) load(); }, 60000);
 </script></body></html>
