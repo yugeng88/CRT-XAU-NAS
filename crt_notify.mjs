@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runCrt, loadPair, tfName } from "./crt_engine.js";
+import { runCrt, loadPair, tfName, VERSION } from "./crt_engine.js";
 export { runCrt };
 
 // ---------------------------------------------------------------- pesan
@@ -86,6 +86,7 @@ async function sendNtfy({ title, body, priority, tags }) {
 
 // ---------------------------------------------------------------- utama
 async function main() {
+  console.log("CRT Sniper " + VERSION);
   if (!process.env.CRT_NTFY_TOPIC && process.env.DRY_RUN !== "1") { console.error("CRT_NTFY_TOPIC belum diisi (GitHub > Settings > Secrets and variables > Actions > Secrets)."); process.exit(1); }
   let cfg = {};
   try { cfg = JSON.parse(process.env.CRT_CFG || "{}"); } catch { console.error("CRT_CFG bukan JSON yang valid, diabaikan"); }

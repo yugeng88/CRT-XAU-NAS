@@ -245,3 +245,14 @@ test("TARGETS huruf kecil diubah jadi huruf besar", async () => {
   const src = (await import("node:fs")).readFileSync(new URL("./crt_notify.mjs", import.meta.url), "utf8");
   assert.match(src, /toUpperCase\(\)/);
 });
+
+// ---- v11: nomor versi harus sama di mesin, halaman web, dan BACA_DULU
+import fs from "node:fs";
+import { VERSION } from "./crt_engine.js";
+test("nomor versi sama di crt_engine.js, index.html, BACA_DULU.txt, HANDOFF_CRT.md", () => {
+  const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
+  assert.match(VERSION, /^v\d+$/);
+  assert.equal(rd("index.html").match(/const PAGE_VERSION = "([^"]+)"/)[1], VERSION);
+  assert.ok(rd("BACA_DULU.txt").startsWith("CRT SNIPER " + VERSION));
+  assert.match(rd("HANDOFF_CRT.md"), new RegExp("\\(" + VERSION + ","));
+});

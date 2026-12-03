@@ -16,6 +16,7 @@ svg{width:100%;height:auto;display:block}
 </style></head><body>
 <h1>CRT Sniper · XAUUSD</h1>
 <div class="mu" id="src">Memuat…</div>
+<div class="mu" id="ver"></div>
 <div class="tabs" id="tabs"></div>
 <div class="card" id="status"></div>
 <div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
@@ -23,7 +24,8 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-import { runCrt, loadMt5, loadTwelve, TD_SYM } from "./crt_engine.js";
+import { runCrt, loadMt5, loadTwelve, TD_SYM, VERSION } from "./crt_engine.js";
+const PAGE_VERSION = "v11";
 const BASE = new URLSearchParams(location.search).get("mt5") || "https://sinyal-xauusd.vercel.app", SYM = "XAUUSD";
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
@@ -108,5 +110,17 @@ async function load() {
   } catch (e) { $("src").textContent = "Gagal memuat data: " + e.message; }
   busy = false;
 }
+async function checkVer() {      // bandingkan versi yang sedang dipakai dengan file di server (tanpa cache)
+  const el = $("ver"); el.textContent = `Versi ${PAGE_VERSION}`; el.style.color = "";
+  const bad = (m) => { el.textContent = `Versi ${PAGE_VERSION} · ${m}`; el.style.color = "#f2a63a"; };
+  if (VERSION !== PAGE_VERSION) return bad(`file tidak sinkron (crt_engine.js ${VERSION}). Upload ulang semua file dari zip.`);
+  try {
+    const rv = async (u, re) => { const r = await fetch(u + "?cb=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; const m = (await r.text()).match(re); return m && m[1]; };
+    const [pv, ev] = await Promise.all([rv("./index.html", /const PAGE_VERSION = "([^"]+)"/), rv("./crt_engine.js", /const VERSION = "([^"]+)"/)]);
+    if (pv !== PAGE_VERSION || ev !== VERSION) return bad(`ada versi baru (${pv && ev && pv === ev ? pv : "index " + pv + " / mesin " + ev}). Tutup tab lalu buka lagi untuk memuat.`);
+    el.textContent = `Versi ${PAGE_VERSION} · sudah yang terbaru di server`;
+  } catch { el.textContent = `Versi ${PAGE_VERSION} · cek pembaruan gagal (offline?)`; }
+}
+checkVer(); setInterval(checkVer, 600000);
 load(); setInterval(() => { if (!document.hidden) load(); }, 60000);
 </script></body></html>
