@@ -24,8 +24,9 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-import { runCrt, loadMt5, loadTwelve, TD_SYM, VERSION } from "./crt_engine.js";
-const PAGE_VERSION = "v11";
+import * as E from "./crt_engine.js";   // namespace: bila crt_engine.js masih lama, halaman tetap tampil dan memberi peringatan
+const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
+const PAGE_VERSION = "v12";
 const BASE = new URLSearchParams(location.search).get("mt5") || "https://sinyal-xauusd.vercel.app", SYM = "XAUUSD";
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
@@ -113,7 +114,7 @@ async function load() {
 async function checkVer() {      // bandingkan versi yang sedang dipakai dengan file di server (tanpa cache)
   const el = $("ver"); el.textContent = `Versi ${PAGE_VERSION}`; el.style.color = "";
   const bad = (m) => { el.textContent = `Versi ${PAGE_VERSION} · ${m}`; el.style.color = "#f2a63a"; };
-  if (VERSION !== PAGE_VERSION) return bad(`file tidak sinkron (crt_engine.js ${VERSION}). Upload ulang semua file dari zip.`);
+  if (VERSION !== PAGE_VERSION) return bad(`file tidak sinkron: crt_engine.js masih ${VERSION}. Upload crt_engine.js dari zip ${PAGE_VERSION}.`);
   try {
     const rv = async (u, re) => { const r = await fetch(u + "?cb=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; const m = (await r.text()).match(re); return m && m[1]; };
     const [pv, ev] = await Promise.all([rv("./index.html", /const PAGE_VERSION = "([^"]+)"/), rv("./crt_engine.js", /const VERSION = "([^"]+)"/)]);

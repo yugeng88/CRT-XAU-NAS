@@ -1,5 +1,7 @@
-CRT SNIPER v11 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v12 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v12: halaman web tidak lagi kosong ("Memuat...") bila crt_engine.js belum ikut diupload; halaman tetap tampil dengan peringatan oranye "crt_engine.js masih lama". Berubah: index.html, crt_engine.js (hanya nomor versi), test_crt.mjs tidak berubah. SELALU upload index.html dan crt_engine.js BERSAMA-SAMA.
 
 PERUBAHAN v11: NOMOR VERSI. Halaman web menampilkan "Versi v11" di bawah judul dan memeriksa server tiap 10 menit: "sudah yang terbaru di server", atau peringatan oranye bila ada versi baru / file tidak sinkron (index.html dan crt_engine.js harus sama versinya). Log notifier di GitHub diawali baris "CRT Sniper v11". Nomor versi = nomor zip. Berubah: index.html, crt_engine.js, crt_notify.mjs, test_crt.mjs (23 tes).
 Catatan: pemeriksaan hanya membandingkan dengan file yang SUDAH Anda upload ke repo; halaman tidak bisa tahu zip yang belum diupload.

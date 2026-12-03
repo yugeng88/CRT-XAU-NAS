@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v11, 3 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v12, 3 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -49,6 +49,7 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - v9: index.html memakai Twelve Data sebagai cadangan (kunci di localStorage perangkat, throttle per candle) bila MT5 gagal. Ide tertunda: jangan kirim notifikasi untuk sinyal lama yang sudah selesai (SL/TP3) sebelum sempat dikirim; pada run pertama Twelve aktif, SHORT H1 + SL HIT lama terkirim berbarengan.
 - v10: kartu status index.html: BUY/SELL, deskripsi arah, hasil SL/TP3.
 - v11: VERSION di crt_engine.js + PAGE_VERSION di index.html (harus sama dan sama dengan nomor zip; naikkan keduanya setiap rilis). Halaman menampilkan versi dan cek server; log notifier mencetak versi.
+- v12: index.html memakai import namespace agar tidak blank bila crt_engine.js lama (kasus nyata: pengguna upload index v11 tanpa engine v11 -> halaman macet di Memuat...). Wajib naikkan VERSION dan PAGE_VERSION bersama.
 
 ## Langkah berikutnya (urut)
 1. Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.
