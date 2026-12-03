@@ -1,7 +1,7 @@
 // CRT Sniper Notifier — terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6) ke Node.js.
 // Berdiri sendiri: tidak memakai mesin ICT, tidak memakai index.html, dan mengirim ke topic ntfy TERSENDIRI.
 // Data candle: MT5 Anda (XAUUSD) lewat /api/candles milik aplikasi sinyal (hanya dibaca, aplikasi itu tidak diubah).
-// Tanpa sumber cadangan (Binance/Yahoo): bila data MT5 lama atau kosong, run itu dilewati, tidak ada data karangan.
+// Cadangan bila MT5 gagal: Twelve Data (spot, bila ada kunci) lalu Yahoo. Bila semua gagal, target itu dilewati, tidak ada data karangan.
 //
 // Env:
 //   CRT_NTFY_TOPIC (wajib)  topic ntfy KHUSUS CRT (jangan sama dengan topic aplikasi sinyal XAUUSD)
@@ -10,7 +10,9 @@
 //   MT5_OFF        selisih jam server MT5 terhadap UTC (bawaan 0, sama seperti aplikasi sebelumnya)
 //   TARGETS        bawaan XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60   (format SIMBOL:menit)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
-//   BACKUP         bawaan on; isi off untuk mematikan data cadangan Yahoo (hanya MT5)
+//   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
+//   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.
+//   TD_BUDGET      batas permintaan Twelve Data per hari UTC (bawaan 700; batas gratis 800)    TD_SYMBOL  bawaan XAU/USD
 //   FRESH_CANDLES  berapa candle terakhir yang dianggap "baru" (bawaan 4)
 //   STATE_FILE     bawaan ./state.json       DRY_RUN=1  cetak saja, tidak mengirim
 import fs from "node:fs";
@@ -94,10 +96,15 @@ async function main() {
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); state.seen ||= {}; } catch { /* run pertama */ }
   const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60").split(",").map((x) => x.trim().split(":")).filter((x) => x[0] && x[1]);
   const backup = (process.env.BACKUP || "on").toLowerCase() !== "off";
+  const day = new Date().toISOString().slice(0, 10);
+  if (!state.td || state.td.day !== day) state.td = { day, n: 0 };
+  const budget = { max: +(process.env.TD_BUDGET || 700), get n() { return state.td.n; }, use() { if (state.td.n >= this.max) return false; state.td.n++; return true; } };
+  const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", budget, cache: new Map() };
+  const td0 = state.td.n;
   let failed = 0, sent = 0, loadErr = 0;
   for (const [sym, T] of targets) {
     try {
-      const { b, h, note } = await loadPair(base, sym, T, offH, backup);
+      const { b, h, note } = await loadPair(base, sym, T, offH, backup, opts);
       if (note) console.log(`${sym} ${tfName[T] || "M" + T}: ${note}`);
       const { events } = runCrt(b.k, h.k, cfg);
       const ev = collect(events, sym, +T, state, Date.now(), +(process.env.FRESH_CANDLES || 4));
@@ -112,6 +119,7 @@ async function main() {
   const cut = Date.now() - 7 * 86400000;
   for (const x of Object.keys(state.seen)) if (state.seen[x] < cut) delete state.seen[x];
   fs.writeFileSync(stateFile, JSON.stringify(state));
+  if (opts.tdKey) console.log(`Twelve Data: ${state.td.n - td0} permintaan run ini, ${state.td.n}/${budget.max} hari ini (UTC)`);
   console.log(`selesai: ${sent} terkirim, ${failed} gagal kirim, ${loadErr} target gagal dimuat`);
   if (failed) process.exit(1);
 }

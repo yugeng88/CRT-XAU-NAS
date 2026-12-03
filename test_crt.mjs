@@ -158,3 +158,67 @@ test("Yahoo: '=' dikirim apa adanya (bukan %3D) dan jatuh ke GC=F bila XAUUSD=X 
     assert.ok(y.some((u) => u.includes("/chart/XAUUSD=X?")) && y.some((u) => u.includes("/chart/GC=F?")));
   } finally { globalThis.fetch = realFetch; }
 });
+
+// ---- v6: Twelve Data sebagai cadangan pertama (fetch palsu, tanpa internet)
+import { parseTwelve, loadTwelve } from "./crt_engine.js";
+const tdJson = (n, T, now) => ({ status: "ok", values: Array.from({ length: n }, (_, i) => {   // urutan DESC seperti default API; i=0 = candle yang sedang berjalan
+  const tt = Math.floor(now / (T * 60000)) * T * 60000 - i * T * 60000;
+  return { datetime: new Date(tt).toISOString().slice(0, 19).replace("T", " "), open: "100", high: "101", low: "99", close: "100.5" };
+}) });
+test("parseTwelve: urut naik, buang candle berjalan, tolak data kurang/lama/error", () => {
+  const now = Date.now(), k = parseTwelve(tdJson(60, 15, now), 15, now);
+  assert.equal(k.length, 59);                                   // candle berjalan (open = sekarang) dibuang
+  assert.ok(k.every((x, i) => i === 0 || x.t > k[i - 1].t));
+  assert.ok(k[k.length - 1].t + 15 * 60000 <= now);
+  assert.throws(() => parseTwelve(tdJson(10, 15, now), 15, now), /kurang/);
+  assert.throws(() => parseTwelve(tdJson(60, 15, now - 6 * 3600000), 15, now), /sudah lama/);
+  assert.throws(() => parseTwelve({ status: "error", code: 429, message: "run out of API credits" }, 15, now), /run out of API credits/);
+});
+const tdFetch = (calls, now, { failTd = false } = {}) => async (u) => {
+  u = String(u); calls.push(u);
+  if (u.includes("twelvedata")) return failTd ? { ok: true, status: 200, json: async () => ({ status: "error", code: 401, message: "**apikey** parameter is incorrect" }) }
+    : { ok: true, status: 200, json: async () => tdJson(80, u.includes("interval=1h") ? 60 : u.includes("interval=30min") ? 30 : 15, now) };
+  if (u.includes("yahoo")) return { ok: true, status: 200, json: async () => yahooJson(60, u.includes("interval=60m") ? 60 : 15, now) };
+  return { ok: false, status: 404, json: async () => ({ error: "Belum ada data MT5" }) };
+};
+test("loadPair: MT5 gagal -> Twelve Data dulu (Yahoo tidak disentuh), kunci tidak bocor, H1 di-cache antar target", async () => {
+  const realFetch = globalThis.fetch, now = Date.now(), calls = [];
+  try {
+    globalThis.fetch = tdFetch(calls, now);
+    const budget = { n: 0, max: 10, use() { if (this.n >= this.max) return false; this.n++; return true; } };
+    const opts = { tdKey: "SECRETKEY123", budget, cache: new Map() };
+    const r = await loadPair("http://mt5.test", "XAUUSD", "30", 0, true, opts);
+    assert.match(r.b.name, /Twelve Data XAU\/USD.*CADANGAN/); assert.match(r.note, /Twelve Data/); assert.ok(!JSON.stringify(r.note).includes("SECRETKEY123"));
+    assert.ok(r.b.k.length >= 30 && r.h.k.length >= 30);
+    assert.equal(calls.filter((u) => u.includes("yahoo")).length, 0);
+    const r2 = await loadPair("http://mt5.test", "XAUUSD", "60", 0, true, opts);   // H1 sudah di-cache, TF 60 = H1: tanpa permintaan baru
+    assert.ok(r2.b.k.length >= 30);
+    assert.equal(calls.filter((u) => u.includes("twelvedata")).length, 2);
+    assert.equal(budget.n, 2);
+  } finally { globalThis.fetch = realFetch; }
+});
+test("loadPair: Twelve Data error atau jatah habis -> jatuh ke Yahoo; kunci disamarkan di pesan error", async () => {
+  let calls = [];
+  const realFetch = globalThis.fetch, now = Date.now();
+  try {
+    globalThis.fetch = tdFetch(calls, now, { failTd: true });
+    let r = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true, { tdKey: "SECRETKEY123" });
+    assert.match(r.b.name, /Yahoo/); assert.match(r.note, /simbol dilewati: Twelve Data: \*\*apikey\*\*/);
+    calls = []; globalThis.fetch = tdFetch(calls, now);
+    r = await loadPair("http://mt5.test", "XAUUSD", "15", 0, true, { tdKey: "K", budget: { n: 700, max: 700, use: () => false } });
+    assert.match(r.b.name, /Yahoo/); assert.match(r.note, /jatah harian Twelve Data habis/);
+    assert.equal(calls.filter((u) => u.includes("twelvedata")).length, 0);
+    await assert.rejects(loadPair("http://mt5.test", "XAUUSD", "15", 0, false, { tdKey: "K" }), /Belum ada data MT5/);   // BACKUP off: tidak ada cadangan sama sekali
+  } finally { globalThis.fetch = realFetch; }
+});
+test("loadTwelve: pesan error tidak memuat kunci API", async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new Error("boom apikey=SECRETKEY123 gagal"); };
+    await assert.rejects(loadTwelve("XAU/USD", "15", "SECRETKEY123"), (e) => !e.message.includes("SECRETKEY123") && /boom/.test(e.message));
+  } finally { globalThis.fetch = realFetch; }
+});
+test("pesan memuat sumber Twelve Data sebagai cadangan", () => {
+  const sig = { type: "signal", dir: 1, ent: 103.5, sl: 98, risk: 5.5, tp: [109, 114.5, 120], R: [1, 2, 3], rangeLow: 100, rangeHigh: 110 };
+  assert.match(buildMessage("XAUUSD", 30, sig, "Twelve Data XAU/USD (CADANGAN spot, harga dekat broker tetapi bisa beda sedikit)").body, /Sumber: Twelve Data/);
+});

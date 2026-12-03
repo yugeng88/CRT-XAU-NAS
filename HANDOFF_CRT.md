@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v5, 3 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v6, 3 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -42,6 +42,8 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - v4: penyebab 404 diduga '=' pada simbol ter-encode jadi %3D; sudah diperbaiki (aplikasi lama mengirim '=' apa adanya) dan ditambah cadangan GC=F. Run #3 (17.40 WIB): Yahoo bekerja, tetapi lewat GC=F (futures) untuk semua TF (M5 13398, M15 4481, M30 2243, H1 1124 candle; 0 notifikasi baru karena tidak ada sinyal segar). XAUUSD=X gagal dengan alasan yang belum diketahui.
 - v5: log mencatat alasan XAUUSD=X dilewati. Catatan: harga GC=F bisa beda puluhan dolar dari spot broker (basis futures); jarak risiko dan R tetap konsisten dalam satu seri, tetapi angka entry/SL/TP tidak bisa langsung dipakai di MT5.
 - Aturan pengiriman: tiap perubahan dikirim sebagai zip lengkap dengan nomor versi naik (v3, v4, ...). Pengguna memakai iPhone; unggah file ke GitHub lewat Add file > Upload files setelah zip dibuka di app Files.
+
+- v6: Twelve Data (XAU/USD spot) jadi cadangan pertama sebelum Yahoo; butuh secret TWELVE_KEY; penghitung jatah harian di state.json (TD_BUDGET bawaan 700 dari 800 gratis); cache H1 per run; kunci disamarkan di error. 20 tes lulus, belum diuji dengan kunci asli. Saran TARGETS=XAUUSD:30,XAUUSD:60 agar muat di jatah. Belum dipastikan apakah akun gratis boleh XAU/USD; bila ditolak, log akan menunjukkan pesan Twelve Data.
 
 ## Langkah berikutnya (urut)
 1. Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.

@@ -139,14 +139,61 @@ export async function loadYahoo(ys, T) {
     return { k: parseYahoo(await r.json(), T), name: `Yahoo ${ys} (CADANGAN, harga bisa beda dari broker${fut})` };
   } finally { clearTimeout(t); }
 }
-// MT5 dulu; bila gagal dan cadangan tidak dimatikan, coba tiap simbol Yahoo. TF dan H1 selalu dari SATU simbol/sumber yang sama.
-export async function loadPair(base, sym, T, offH, backup = true) {
+// ---------------------------------------------------------------- data cadangan utama: Twelve Data (spot XAU/USD, butuh kunci API gratis)
+// Urutan cadangan: MT5 -> Twelve Data (bila TWELVE_KEY ada) -> Yahoo. Batas gratis 800 kredit/hari, jadi ada penghitung jatah harian + cache H1 per run.
+export const TD_SYM = { XAUUSD: "XAU/USD" };
+const TD_IV = { 5: ["5min", 1500], 15: ["15min", 1000], 30: ["30min", 800], 60: ["1h", 500] };   // [interval, jumlah candle]
+export function parseTwelve(j, T, now = Date.now()) {
+  if (!j || j.status === "error" || !Array.isArray(j.values)) throw new Error("Twelve Data: " + ((j && j.message) || "tidak ada hasil"));
+  const k = [];
+  for (const v of j.values) {
+    const t = Date.parse(String(v.datetime).replace(" ", "T") + "Z"), o = +v.open, h = +v.high, l = +v.low, c = +v.close;
+    if ([t, o, h, l, c].every(isFinite)) k.push({ t, o, h, l, c });
+  }
+  k.sort((a, b) => a.t - b.t);
+  while (k.length && k[k.length - 1].t + (+T) * 60000 > now) k.pop();                 // buang candle yang masih berjalan
+  if (k.length < 30) throw new Error("Twelve Data: data kurang (" + k.length + " candle)");
+  const ageMin = (now - (k[k.length - 1].t + (+T) * 60000)) / 60000;
+  if (ageMin > (+T) * 3 + 20) throw new Error(`Twelve Data: data sudah lama (${Math.round(ageMin)} menit): pasar tutup`);
+  return k;
+}
+export async function loadTwelve(tdSym, T, key) {
+  const iv = TD_IV[+T];
+  if (!iv) throw new Error(`Twelve Data: TF ${T} tidak didukung`);
+  const u = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSym)}&interval=${iv[0]}&outputsize=${iv[1]}&order=ASC&timezone=UTC&apikey=${encodeURIComponent(key)}`;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch(u, { signal: c.signal });
+    const j = await r.json().catch(() => null);
+    if (!j && !r.ok) throw new Error(`Twelve Data ${tdSym}: HTTP ${r.status}`);
+    return { k: parseTwelve(j, T), name: `Twelve Data ${tdSym} (CADANGAN spot, harga dekat broker tetapi bisa beda sedikit)` };
+  } catch (e) { throw new Error((e.name === "AbortError" ? "Twelve Data: timeout" : String(e.message)).split(key).join("***")); }   // kunci API tidak boleh bocor ke log
+  finally { clearTimeout(t); }
+}
+
+// MT5 dulu; bila gagal dan cadangan tidak dimatikan: Twelve Data (bila ada kunci), lalu tiap simbol Yahoo. TF dan H1 selalu dari SATU sumber yang sama.
+// opts: { tdKey, tdSym, budget:{use():bool, n, max}, cache:Map }  (semuanya opsional)
+export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
   try { return { b: await loadMt5(base, sym, T, offH), h: await loadMt5(base, sym, "60", offH), note: null }; }
   catch (e) {
     if (!backup) throw e;
+    const errs = [], tdSym = opts.tdKey ? (opts.tdSym || TD_SYM[sym]) : null;
+    if (tdSym) {
+      const tdGet = (tf) => {
+        const ck = tdSym + ":" + tf;
+        if (opts.cache && opts.cache.has(ck)) return opts.cache.get(ck);
+        const p = (async () => {
+          if (opts.budget && !opts.budget.use()) throw new Error(`jatah harian Twelve Data habis (${opts.budget.n}/${opts.budget.max})`);
+          return loadTwelve(tdSym, tf, opts.tdKey);
+        })();
+        if (opts.cache) opts.cache.set(ck, p);
+        return p;
+      };
+      try { const b = await tdGet(String(T)), h = await tdGet("60"); return { b, h, note: "MT5 gagal (" + e.message + "), memakai data cadangan Twelve Data" }; }
+      catch (e2) { errs.push(e2.message); }
+    }
     const cands = YAHOO_SYM[sym];
-    if (!cands) throw new Error(e.message + " | cadangan: " + sym + " tidak didukung");
-    const errs = [];
+    if (!cands) throw new Error(e.message + " | cadangan: " + [...errs, sym + " tidak didukung"].join("; "));
     for (const ys of cands) {
       try { return { b: await loadYahoo(ys, T), h: await loadYahoo(ys, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" + (errs.length ? " | simbol dilewati: " + errs.join("; ") : "") }; }
       catch (e2) { errs.push(e2.message); }

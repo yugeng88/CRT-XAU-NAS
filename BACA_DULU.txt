@@ -1,5 +1,14 @@
-CRT SNIPER v5 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v6 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v6: TWELVE DATA SEBAGAI CADANGAN PERTAMA (harga spot XAU/USD, jauh lebih dekat ke broker daripada GC=F)
+- Urutan sumber data: MT5 -> Twelve Data -> Yahoo (XAUUSD=X, lalu GC=F). Twelve Data hanya dipakai bila secret TWELVE_KEY ada.
+- Notifikasi dari cadangan tetap berisi baris "Sumber: ... (CADANGAN)".
+- Jatah gratis 800 permintaan/hari. Program menghitung sendiri (disimpan di state.json) dan berhenti di TD_BUDGET (bawaan 700), lalu jatuh ke Yahoo. H1 dipakai bersama antar timeframe dalam satu run.
+- Hemat jatah: satu run dengan 4 TF memakai 4 permintaan (M5, M15, M30, H1) = 1152/hari bila EA mati terus, melebihi jatah. Saran: isi variabel TARGETS = XAUUSD:30,XAUUSD:60 (2 permintaan/run, sekitar 576/hari).
+- Kunci API tidak pernah dicetak ke log.
+- PASANG: (1) daftar gratis di twelvedata.com, salin API key. (2) GitHub repo > Settings > Secrets and variables > Actions > Secrets > New: TWELVE_KEY. (3) Variables (opsional): TARGETS, TD_BUDGET, TD_SYMBOL (bawaan XAU/USD; ganti bila akun gratis menolak simbol itu, pesan errornya muncul di log). (4) Timpa file: crt_engine.js, crt_notify.mjs, test_crt.mjs, dan workflow crt-notify.yml (dari crt-notify.yml.txt).
+- Uji: node --test test_crt.mjs  (20 tes harus lulus). Belum diuji dengan kunci asli: cek log run pertama.
 
 PERUBAHAN v5: log menampilkan alasan XAUUSD=X dilewati saat memakai GC=F. Berubah: crt_engine.js, test_crt.mjs. Cukup unggah dua file itu.
 
@@ -26,5 +35,5 @@ A. App ntfy di iPhone > subscribe topic CRT milik Anda (rahasiakan; jangan taruh
 B. GitHub: repo baru, upload file, buat workflow, secret CRT_NTFY_TOPIC, Actions > Run workflow.
 C. Settings > Pages > main / root untuk halaman web.
 
-UJI: node --test test_crt.mjs  (15 tes harus lulus)
+UJI: node --test test_crt.mjs  (20 tes harus lulus)
 Alat bantu analisis, bukan rekomendasi transaksi. Hasil backtest masa lalu bukan jaminan.
