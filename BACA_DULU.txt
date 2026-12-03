@@ -1,5 +1,8 @@
-CRT SNIPER v6 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v7 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v7: workflow otomatis jalan setiap upload file .js/.mjs/package.json atau perubahan workflow (tidak perlu tekan Run workflow lagi). Berubah: crt-notify.yml.txt saja (tempel ke .github/workflows/crt-notify.yml lewat ikon pensil, SEKALI saja). Upload index.html, BACA_DULU, dll tidak memicu run.
+Temuan log v5: Yahoo XAUUSD=X memang HTTP 404 (sisi Yahoo), jadi cadangan Yahoo selalu GC=F. Twelve Data (v6) jadi cadangan yang layak.
 
 PERUBAHAN v6: TWELVE DATA SEBAGAI CADANGAN PERTAMA (harga spot XAU/USD, jauh lebih dekat ke broker daripada GC=F)
 - Urutan sumber data: MT5 -> Twelve Data -> Yahoo (XAUUSD=X, lalu GC=F). Twelve Data hanya dipakai bila secret TWELVE_KEY ada.

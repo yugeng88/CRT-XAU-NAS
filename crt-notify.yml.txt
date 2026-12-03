@@ -3,6 +3,13 @@ on:
   schedule:
     - cron: "*/5 * * * *"      # tiap 5 menit (GitHub kadang telat 1-10 menit, itu normal)
   workflow_dispatch: {}          # tombol "Run workflow" untuk tes manual
+  push:                          # otomatis jalan setiap kali Anda upload/ubah file kode atau workflow
+    branches: [main]
+    paths:
+      - "*.js"
+      - "*.mjs"
+      - "package.json"
+      - ".github/workflows/**"
 concurrency:
   group: crt-notify
   cancel-in-progress: false
