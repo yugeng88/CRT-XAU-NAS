@@ -1,5 +1,19 @@
-CRT SNIPER v13 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v14 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v14: NOTIFIKASI TIDAK LAGI BERGANTUNG PADA JADWAL CRON GITHUB
+Masalah (3 Des 2026): halaman web menampilkan sinyal SELL M15 pukul 19:15 WIB, tetapi ntfy belum menerima apa pun beberapa menit kemudian.
+Penyebab: bukan logika sinyal. Simulasi dengan data MT5 Anda menunjukkan notifier mengirim sinyal bila ia sempat berjalan (tepat waktu, data Twelve telat, atau run telat 25 menit). Yang bermasalah adalah JADWAL GitHub: cron "*/5" tidak dijamin tepat; GitHub menunda atau menjatuhkan run saat sibuk, terutama di :00, :15, :30, :45, tepat saat candle tutup. Sinyal M5 dianggap basi setelah 20 menit, M15 setelah 60 menit, M30 120 menit, H1 240 menit; run yang terlambat lebih lama dari itu melewatkan sinyalnya.
+Perbaikan:
+1. MODE LOOP: run terjadwal sekarang hidup sekitar 50 menit dan memeriksa sendiri sekitar 40 detik setelah TIAP candle tutup, jadi notifikasi masuk sekitar 1 menit setelah candle tutup, tidak peduli GitHub telat. Jadwal cron hanya dipakai untuk menyambung run berikutnya.
+2. Jadwal cron digeser ke menit 04, 14, 24, ... (bukan :00/:15/:30/:45).
+3. Upload file atau tombol Run workflow langsung mengambil alih (satu kali periksa), jadi tes tidak menunggu 50 menit.
+4. Jeda awal belajar sendiri: bila Twelve Data menerbitkan candle lebih lambat, jeda dinaikkan agar jatah 800/hari tidak habis (hasil uji: sekitar 590-670 permintaan/hari untuk 4 TF).
+5. LOG BARU yang menjawab "kenapa tidak ada notifikasi": tiap TF menulis jam candle terakhir yang tutup dan satu baris "sinyal terakhir: SELL tutup 19:15, 8 mnt lalu -> sudah terkirim ke ntfy" atau "TIDAK dikirim: umurnya N mnt, batas M mnt (run GitHub terlambat)". Baris pertama log menunjukkan pemicu (schedule/push/workflow_dispatch) dan mode.
+Berubah: crt_notify.mjs, crt_engine.js (nomor versi), index.html (nomor versi), crt-notify.yml.txt, test_crt.mjs (27 tes). WAJIB unggah index.html dan crt_engine.js bersamaan.
+PASANG (iPhone): (a) unggah crt_notify.mjs, crt_engine.js, index.html, test_crt.mjs lewat GitHub > Add file > Upload files > Commit. (b) Buka .github/workflows/crt-notify.yml > ikon pensil > hapus isinya > tempel seluruh isi crt-notify.yml.txt dari zip v14 > Commit. Setelah itu satu run manual jalan otomatis (satu kali periksa). Run terjadwal berikutnya (maks 10 menit) mulai mode loop; lamanya sekitar 50 menit itu NORMAL (bukan macet). Log run loop menampilkan "--- periksa HH:MM:SS" tiap candle tutup.
+Mematikan mode loop kapan saja tanpa mengubah file: Settings > Secrets and variables > Actions > Variables > New: LOOP_MIN = 0.
+Catatan: di tab Actions akan terlihat banyak run abu-abu "Cancelled"; itu antrean jadwal yang digantikan (hanya satu yang boleh menunggu), bukan error.
 
 PERUBAHAN v13: halaman memuat crt_engine.js dengan alamat berversi (?v=v13) sehingga Safari tidak lagi memakai mesin lama dari cache (penyebab peringatan "crt_engine.js masih lama" walau file di repo sudah baru). Teks setup baru: "Setup SELL/BUY baru: menunggu konfirmasi". Berubah: index.html, crt_engine.js (nomor versi). Sejak v13 cukup naikkan PAGE_VERSION di index.html dan VERSION di crt_engine.js (harus sama).
 
@@ -60,5 +74,5 @@ A. App ntfy di iPhone > subscribe topic CRT milik Anda (rahasiakan; jangan taruh
 B. GitHub: repo baru, upload file, buat workflow, secret CRT_NTFY_TOPIC, Actions > Run workflow.
 C. Settings > Pages > main / root untuk halaman web.
 
-UJI: node --test test_crt.mjs  (23 tes harus lulus)
+UJI: node --test test_crt.mjs  (27 tes harus lulus)
 Alat bantu analisis, bukan rekomendasi transaksi. Hasil backtest masa lalu bukan jaminan.

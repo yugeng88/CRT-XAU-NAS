@@ -1,7 +1,7 @@
 name: CRT Notifier
 on:
   schedule:
-    - cron: "*/5 * * * *"      # tiap 5 menit (GitHub kadang telat 1-10 menit, itu normal)
+    - cron: "4-59/10 * * * *"    # menit 04, 14, 24, ... (sengaja TIDAK di :00/:15/:30/:45 karena GitHub paling sibuk di sana)
   workflow_dispatch: {}          # tombol "Run workflow" untuk tes manual
   push:                          # otomatis jalan setiap kali Anda upload/ubah file kode atau workflow
     branches: [main]
@@ -12,13 +12,13 @@ on:
       - ".github/workflows/**"
 concurrency:
   group: crt-notify
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}   # upload/tombol manual langsung mengambil alih; jadwal antre menunggu
 permissions:
   contents: read
 jobs:
   notify:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,6 +44,9 @@ jobs:
           TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
           TD_BUDGET: ${{ vars.TD_BUDGET }}
           TD_SYMBOL: ${{ vars.TD_SYMBOL }}
+          # Run terjadwal hidup ~50 menit dan memeriksa tepat setelah tiap candle tutup; run manual/upload cukup satu kali periksa.
+          # Isi variabel LOOP_MIN=0 untuk mematikan mode loop (kembali ke satu kali periksa per run).
+          LOOP_MIN: ${{ github.event_name == 'schedule' && (vars.LOOP_MIN || '50') || '0' }}
       - name: Simpan penanda
         if: always()
         uses: actions/cache/save@v4

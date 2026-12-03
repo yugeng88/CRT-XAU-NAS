@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runCrt } from "./crt_engine.js";
-import { collect, buildMessage } from "./crt_notify.mjs";
+import { collect, buildMessage, describeLast, nextWake } from "./crt_notify.mjs";
 
 const H = 3600000, M5 = 300000, T0 = Date.UTC(2026, 10, 24, 0, 0, 0);
 const h1 = [{ t: T0, o: 100, h: 110, l: 100, c: 105 }];           // range H1 pertama: low 100, high 110
@@ -260,4 +260,39 @@ test("nomor versi sama di crt_engine.js, index.html, BACA_DULU.txt, HANDOFF_CRT.
 test("index.html memuat mesin dengan alamat berversi (anti-cache)", () => {
   const src = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(src, /await import\("\.\/crt_engine\.js\?v=" \+ PAGE_VERSION\)/);
+});
+
+// ---- v14: mode loop (tidak bergantung pada ketepatan cron GitHub) + diagnosis
+test("nextWake: setelah candle diproses tunggu candle berikutnya tutup + jeda; belum diproses coba lagi", () => {
+  const m = 60000, b15 = 1000;                               // bucket M15 ke-1000
+  const now = b15 * 15 * m + 5 * m;                          // 5 menit setelah candle M15 tutup
+  assert.equal(nextWake(now, [{ T: 15, done: b15 }], { lagMs: 40000, retryMs: 40000 }), (b15 + 1) * 15 * m + 40000);
+  assert.equal(nextWake(now, [{ T: 15, done: b15 - 1 }], { lagMs: 40000, retryMs: 40000 }), now + 40000);   // belum diproses: ulangi
+  // beberapa TF: ambil yang paling cepat (M5 tutup lebih dulu daripada M15)
+  const w = nextWake(now, [{ T: 15, done: b15 }, { T: 5, done: Math.floor(now / (5 * m)) }], { lagMs: 40000 });
+  assert.equal(w, (Math.floor(now / (5 * m)) + 1) * 5 * m + 40000);
+});
+
+test("describeLast menjelaskan status sinyal terakhir (kenapa ada / tidak ada notifikasi)", () => {
+  const T = 15, ms = T * 60000, t = Date.UTC(2026, 11, 3, 12, 0), closeT = t + ms;
+  const ev = [{ type: "signal", dir: -1, t, key: String(t) }];
+  const id = `XAUUSD:${T}:${t}|sig`;
+  assert.match(describeLast([], "XAUUSD", T, { seen: {} }, closeT), /belum ada/);
+  assert.match(describeLast(ev, "XAUUSD", T, { seen: { [id]: 1 } }, closeT + 8 * 60000), /SELL.*8 mnt lalu.*sudah terkirim/);
+  assert.match(describeLast(ev, "XAUUSD", T, { seen: {} }, closeT + 90 * 60000), /TIDAK dikirim.*90 mnt.*batas 60/);
+  assert.match(describeLast(ev, "XAUUSD", T, { seen: {} }, closeT + 5 * 60000), /BELUM terkirim/);
+});
+
+test("workflow: jadwal tidak di :00/:15/:30/:45, loop untuk run terjadwal, upload mengambil alih", () => {
+  const y = fs.readFileSync(new URL("./crt-notify.yml.txt", import.meta.url), "utf8");
+  const cron = y.match(/cron:\s*"([^"]+)"/)[1].split(" ")[0];
+  const mins = new Set();
+  const m = cron.match(/^(\d+)-(\d+)\/(\d+)$/);
+  assert.ok(m, "format cron menit a-b/n");
+  for (let x = +m[1]; x <= +m[2]; x += +m[3]) mins.add(x);
+  for (const x of mins) assert.notEqual(x % 15, 0, "menit " + x + " bentrok dengan jam sibuk GitHub");
+  assert.match(y, /LOOP_MIN:.*schedule/);
+  assert.match(y, /cancel-in-progress:\s*\$\{\{\s*github\.event_name != 'schedule'\s*\}\}/);
+  assert.match(y, /timeout-minutes:\s*58/);
+  assert.match(y, /if: always\(\)/);
 });

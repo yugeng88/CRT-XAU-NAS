@@ -14,11 +14,17 @@
 //   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.
 //   TD_BUDGET      batas permintaan Twelve Data per hari UTC (bawaan 700; batas gratis 800)    TD_SYMBOL  bawaan XAU/USD
 //   FRESH_CANDLES  berapa candle terakhir yang dianggap "baru" (bawaan 4)
+//   LOOP_MIN       v14: bila > 0, satu run GitHub tetap hidup sebanyak menit ini dan memeriksa tepat setelah tiap candle tutup
+//                  (tidak bergantung pada ketepatan jadwal cron GitHub). 0 = satu kali periksa lalu selesai (perilaku v13).
+//   LOOP_LAG_S     detik menunggu setelah candle tutup sebelum diperiksa (bawaan 40; memberi waktu data terbit, hemat jatah Twelve)
+//   LOOP_RETRY_S   jeda ulang bila candle baru belum terbit (bawaan 40; maks 6 kali per candle)
 //   STATE_FILE     bawaan ./state.json       DRY_RUN=1  cetak saja, tidak mengirim
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runCrt, loadPair, tfName, VERSION } from "./crt_engine.js";
+// pengait uji: jam virtual untuk tidur (tidak dipakai di produksi)
+const sleep = (ms) => (globalThis.__crtSleep ? globalThis.__crtSleep(ms) : new Promise((r) => setTimeout(r, ms)));
 export { runCrt };
 
 // ---------------------------------------------------------------- pesan
@@ -65,6 +71,26 @@ export function collect(events, sym, T, state, now = Date.now(), fresh = 4) {
   return out;
 }
 
+// ---------------------------------------------------------------- diagnosis + jadwal (v14)
+const hhmm = (t) => new Date(t).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" }).replace(/\./g, ":") + " WIB";
+// Satu baris yang menjawab "kenapa tidak ada notifikasi": sinyal terakhir di data, umurnya, dan statusnya.
+export function describeLast(events, sym, T, state, now = Date.now(), fresh = 4) {
+  const l = events.filter((e) => e.type === "signal").pop();
+  if (!l) return "sinyal terakhir: belum ada pada data";
+  const closeT = l.t + T * 60000, age = Math.round((now - closeT) / 60000), lim = fresh * T;
+  const st = state.seen[`${sym}:${T}:${l.key}|sig`] ? "sudah terkirim ke ntfy"
+    : age > lim ? `TIDAK dikirim: umurnya ${age} mnt, batas ${lim} mnt (run GitHub terlambat)` : "BELUM terkirim (cek error kirim di bawah)";
+  return `sinyal terakhir: ${l.dir === 1 ? "BUY" : "SELL"} tutup ${hhmm(closeT)}, ${age} mnt lalu -> ${st}`;
+}
+// Kapan harus bangun lagi (epoch ms). tgts: [{T, done}] ; done = nomor bucket candle yang sudah diproses.
+// Sudah diproses -> tunggu candle berikutnya tutup (+lagMs untuk memberi waktu data terbit); belum -> coba lagi tiap retryMs.
+export function nextWake(now, tgts, o = {}) {
+  const lag = o.lagMs ?? 40000, retry = o.retryMs ?? 40000;
+  let w = Infinity;
+  for (const x of tgts) { const ms = x.T * 60000, b = Math.floor(now / ms); w = Math.min(w, x.done === b ? (b + 1) * ms + lag : now + retry); }
+  return w;
+}
+
 // ---------------------------------------------------------------- kirim
 async function sendNtfy({ title, body, priority, tags }) {
   const topic = process.env.CRT_NTFY_TOPIC;
@@ -85,6 +111,7 @@ async function sendNtfy({ title, body, priority, tags }) {
 }
 
 // ---------------------------------------------------------------- utama
+const MAX_TRY = 6;          // maks percobaan per candle bila data belum terbit (mode loop)
 async function main() {
   console.log("CRT Sniper " + VERSION);
   if (!process.env.CRT_NTFY_TOPIC && process.env.DRY_RUN !== "1") { console.error("CRT_NTFY_TOPIC belum diisi (GitHub > Settings > Secrets and variables > Actions > Secrets)."); process.exit(1); }
@@ -97,33 +124,66 @@ async function main() {
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); state.seen ||= {}; } catch { /* run pertama */ }
   const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60").split(",").map((x) => x.trim().split(":").map((y) => y.trim())).map((x) => [x[0] && x[0].toUpperCase(), x[1]]).filter((x) => x[0] && x[1]);
   const backup = (process.env.BACKUP || "on").toLowerCase() !== "off";
-  const day = new Date().toISOString().slice(0, 10);
-  if (!state.td || state.td.day !== day) state.td = { day, n: 0 };
+  const fresh = +(process.env.FRESH_CANDLES || 4);
+  const loopMs = Math.max(0, +(process.env.LOOP_MIN || 0)) * 60000, t0 = Date.now(), endAt = t0 + loopMs;
+  const day = () => new Date().toISOString().slice(0, 10);
   const budget = { max: +(process.env.TD_BUDGET || 700), get n() { return state.td.n; }, use() { if (state.td.n >= this.max) return false; state.td.n++; return true; } };
-  const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
-  const td0 = state.td.n;
-  let failed = 0, sent = 0, loadErr = 0;
-  for (const [sym, T] of targets) {
-    try {
-      const pr = await loadPair(base, sym, T, offH, backup, opts);
-      if (pr.skip) { console.log(`${sym} ${tfName[T] || "M" + T}: ${pr.note}`); continue; }
-      const { b, h, note } = pr;
-      if (note) console.log(`${sym} ${tfName[T] || "M" + T}: ${note}`);
-      const { events } = runCrt(b.k, h.k, cfg);
-      const ev = collect(events, sym, +T, state, Date.now(), +(process.env.FRESH_CANDLES || 4));
-      console.log(`${sym} ${tfName[T] || "M" + T}: ${b.name}, ${b.k.length} candle, H1 ${h.k.length}, ${events.filter((x) => x.type === "signal").length} sinyal di data, ${ev.length} notifikasi baru`);
-      for (const x of ev) {
-        const m = buildMessage(sym, +T, x.e, b.name);
-        const r = await sendNtfy(m);
-        if (r.ok) { state.seen[x.id] = Date.now(); sent++; } else { failed++; console.error("GAGAL kirim:", m.title, "->", r.error); }
+  const done = {}, tries = {};          // done[kunci] = nomor bucket candle yang sudah diproses
+  let lagMs = Math.min(150000, Math.max(+(process.env.LOOP_LAG_S || 40) * 1000, state.lagMs || 0));   // jeda setelah candle tutup; belajar sendiri bila data terbit lebih lambat
+  let failed = 0, sent = 0, loadErr = 0, passes = 0;
+  console.log(`Mulai ${hhmm(t0)} · pemicu: ${process.env.GITHUB_EVENT_NAME || "lokal"} · ${loopMs ? "mode loop " + Math.round(loopMs / 60000) + " menit" : "satu kali periksa"} · target: ${targets.map((x) => (tfName[x[1]] || "M" + x[1])).join(", ")}`);
+
+  const pass = async (onlyDue) => {
+    passes++;
+    if (!state.td || state.td.day !== day()) state.td = { day: day(), n: 0 };
+    const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
+    const td0 = state.td.n;
+    if (onlyDue) console.log(`--- periksa ${hhmm(Date.now())}`);
+    for (const [sym, T] of targets) {
+      const key = sym + ":" + T, ms = +T * 60000, bkt = Math.floor(Date.now() / ms), name = tfName[T] || "M" + T;
+      if (onlyDue && done[key] === bkt) continue;
+      try {
+        const pr = await loadPair(base, sym, T, offH, backup, opts);
+        if (pr.skip) { console.log(`${sym} ${name}: ${pr.note}`); done[key] = bkt; continue; }
+        const { b, h, note } = pr;
+        if (note) console.log(`${sym} ${name}: ${note}`);
+        const { events } = runCrt(b.k, h.k, cfg), now = Date.now();
+        const ev = collect(events, sym, +T, state, now, fresh);
+        const lastClose = b.k[b.k.length - 1].t + ms, have = lastClose >= bkt * ms;
+        console.log(`${sym} ${name}: ${b.name}, ${b.k.length} candle (terakhir tutup ${hhmm(lastClose)}${have ? "" : ", BELUM ada candle yang baru tutup"}), H1 ${h.k.length}, ${events.filter((x) => x.type === "signal").length} sinyal di data, ${ev.length} notifikasi baru`);
+        for (const x of ev) {
+          const m = buildMessage(sym, +T, x.e, b.name);
+          const r = await sendNtfy(m);
+          if (r.ok) { state.seen[x.id] = Date.now(); sent++; } else { failed++; console.error("GAGAL kirim:", m.title, "->", r.error); }
+        }
+        console.log(`  ${describeLast(events, sym, +T, state, Date.now(), fresh)}`);
+        const t = tries[key] && tries[key].b === bkt ? tries[key] : (tries[key] = { b: bkt, n: 0 });
+        t.n++;
+        if (onlyDue && have && t.n > 1) { const d = Date.now() - bkt * ms; if (d > lagMs) { lagMs = Math.min(150000, d + 3000); state.lagMs = lagMs; console.log(`  data terbit ${Math.round(d / 1000)} dtk setelah candle tutup -> jeda awal dinaikkan ke ${Math.round(lagMs / 1000)} dtk (hemat jatah)`); } }
+        if (have || t.n >= MAX_TRY) done[key] = bkt;
+      } catch (e) {
+        loadErr++;
+        const msg = e.name === "AbortError" ? "timeout" : e.message;
+        console.error(`${sym} ${name}: ${msg}`);
+        const t = tries[key] && tries[key].b === bkt ? tries[key] : (tries[key] = { b: bkt, n: 0 });
+        t.n++;
+        if (/sudah lama/.test(msg) || t.n >= MAX_TRY) done[key] = bkt;        // pasar tutup / data tak kunjung terbit: jangan ulangi terus
       }
-    } catch (e) { loadErr++; console.error(`${sym} ${tfName[T] || "M" + T}: ${e.name === "AbortError" ? "timeout" : e.message}`); }
+    }
+    const cut = Date.now() - 7 * 86400000;
+    for (const x of Object.keys(state.seen)) if (state.seen[x] < cut) delete state.seen[x];
+    fs.writeFileSync(stateFile, JSON.stringify(state));            // ditulis tiap pemeriksaan: aman bila run dibatalkan
+    if (opts.tdKey) console.log(`Twelve Data: ${state.td.n - td0} permintaan, ${state.td.n}/${budget.max} hari ini (UTC)`);
+  };
+
+  await pass(false);
+  while (loopMs) {
+    const w = nextWake(Date.now(), targets.map(([sym, T]) => ({ T: +T, done: done[sym + ":" + T] })), { lagMs, retryMs: +(process.env.LOOP_RETRY_S || 40) * 1000 });
+    if (w > endAt) break;
+    await sleep(Math.max(1000, w - Date.now()));
+    await pass(true);
   }
-  const cut = Date.now() - 7 * 86400000;
-  for (const x of Object.keys(state.seen)) if (state.seen[x] < cut) delete state.seen[x];
-  fs.writeFileSync(stateFile, JSON.stringify(state));
-  if (opts.tdKey) console.log(`Twelve Data: ${state.td.n - td0} permintaan run ini, ${state.td.n}/${budget.max} hari ini (UTC)`);
-  console.log(`selesai: ${sent} terkirim, ${failed} gagal kirim, ${loadErr} target gagal dimuat`);
+  console.log(`selesai: ${passes} pemeriksaan, ${sent} terkirim, ${failed} gagal kirim, ${loadErr} gagal muat`);
   if (failed) process.exit(1);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

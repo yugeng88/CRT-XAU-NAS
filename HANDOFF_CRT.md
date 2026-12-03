@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v13, 3 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v14, 3 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -59,3 +59,11 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 4. Forward-test di demo minimal 4 minggu, fokus M30 dan H1; catat hasil.
 5. Opsional: tambah panel statistik (win-rate, R) di index.html; tambah filter (sesi, tren H1) dan ukur dengan backtest.mjs sebelum dipakai.
 6. Jangan taruh topic ntfy di repo publik; ganti bila sempat terbagikan.
+
+
+## v14 (3 Des 2026): notifikasi sinyal 19:15 WIB tidak masuk ke ntfy
+- Gejala: halaman web (Twelve Data, M15) menampilkan SELL 19:15 WIB entry 3,724.95, tetapi ntfy hanya punya notifikasi sampai 18:56 (M5 SL HIT). Notifier terbukti sehat sebelumnya (H1 + SL HIT pukul 18:12, M5 SL pukul 18:56).
+- Diagnosis: logika benar. Simulasi (data MT5 seed digeser, Twelve + ntfy palsu, jam virtual) : sinyal terkirim bila run jalan tepat waktu, bila data Twelve telat (run ke-2), dan bila run telat 25 menit (M15). Terlewat bila run lebih telat dari jendela segar (M5 20 mnt, M15 60 mnt). Akar masalah = jadwal cron GitHub (`*/5` tidak dijamin; ditunda/dijatuhkan, terutama di :00/:15/:30/:45). BELUM terbukti dari log Actions pengguna (belum dilihat): minta daftar waktu run di tab Actions sekitar 19:10-19:30 WIB.
+- Perbaikan: mode loop (`LOOP_MIN`, bawaan 50 untuk run terjadwal; 0 untuk push/manual), cron `4-59/10`, `cancel-in-progress` hanya untuk non-jadwal, jeda awal adaptif (`LOOP_LAG_S` 40, `LOOP_RETRY_S` 40, maks 6 percobaan per candle), log diagnosis `describeLast`. Simulasi loop: sinyal terkirim sekitar 20-40 dtk setelah candle tutup; Twelve sekitar 590-670 permintaan/hari untuk 4 TF (batas 700).
+- Belum diuji di GitHub sungguhan (perilaku antrean concurrency, durasi run 50 menit, run "Cancelled" abu-abu). Cek log run terjadwal pertama: harus ada "mode loop 50 menit" dan "--- periksa" tiap candle.
+- Risiko diketahui: bila jatah Twelve (TD_BUDGET 700) habis, jatuh ke Yahoo GC=F (harga beda puluhan dolar). Idealnya hidupkan EA MT5 agar Twelve tidak terpakai.
