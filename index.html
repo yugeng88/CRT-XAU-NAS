@@ -51,16 +51,17 @@ function show(k, h1, A) {
   const hits = last ? ev.filter((e) => e.type === "hit" && e.key === last.key) : [], end = hits.find((h) => h.name === "SL" || h.name === "TP3");
   let st = "Belum ada sinyal pada data ini", cls = "mu", trade = null;
   if (last) {
-    const lastHit = hits[hits.length - 1];
-    st = end ? `Terakhir: ${last.dir === 1 ? "LONG" : "SHORT"} selesai (${end.name})` : `Posisi aktif: ${last.dir === 1 ? "LONG" : "SHORT"}${lastHit ? " · " + lastHit.name + " tercapai" : ""}`;
+    const lastHit = hits[hits.length - 1], res = end ? (end.name === "SL" ? "kena SL, rugi 1R" : "kena TP3, untung 3R") : "";
+    st = end ? `${last.dir === 1 ? "BUY" : "SELL"} selesai: ${res}` : `${last.dir === 1 ? "BUY" : "SELL"} aktif${lastHit ? " · " + lastHit.name + " tercapai" : ""}`;
     cls = last.dir === 1 ? "g" : "r"; if (!end) trade = last; else trade = null;
   }
   const pend = !trade && A.pending ? `<div class="mu">Menunggu konfirmasi ${A.pending.dir === 1 ? "LONG" : "SHORT"} (sweep terdeteksi, sisa ±${Math.max(0, A.pending.waitLeft)} bar)</div>` : "";
   const sg = last || null;
-  $("status").innerHTML = `<div class="big ${cls}">${st}</div>${pend}` + (sg ? `<div class="grid"><div>Entry <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");
+  const dsc = !sg ? "" : `<div class="mu" style="margin-top:4px">${sg.dir === 1 ? `Sinyal BUY (LONG): beli di sekitar ${f(sg.ent)}. SL di bawah (${f(sg.sl)}), target TP di atas.` : `Sinyal SELL (SHORT): jual di sekitar ${f(sg.ent)}. SL di atas (${f(sg.sl)}), target TP di bawah.`} ${end ? "Trade ini sudah selesai, jangan dieksekusi lagi." : "Cek harga di MT5 dulu sebelum masuk."}</div>`;
+  $("status").innerHTML = `<div class="big ${cls}">${st}</div>${dsc}${pend}` + (sg ? `<div class="grid"><div>Entry ${sg.dir === 1 ? "BUY" : "SELL"} <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");
   chart(k, A.range, trade);
   $("legend").textContent = `Chart ${TFS.find((x) => x[0] === T)[1]} · 80 candle terakhir · garis biru = range H1`;
-  $("hist").innerHTML = ev.slice(-12).reverse().map((e) => `<div class="row"><span>${wib(e.t + T * 60000)}</span><span class="${e.dir === 1 ? "g" : "r"}">${e.dir === 1 ? "LONG" : "SHORT"} ${e.type === "signal" ? "SINYAL @ " + f(e.ent) : e.name + " " + f(e.price)}</span></div>`).join("") || '<span class="mu">Tidak ada kejadian</span>';
+  $("hist").innerHTML = ev.slice(-12).reverse().map((e) => `<div class="row"><span>${wib(e.t + T * 60000)}</span><span class="${e.dir === 1 ? "g" : "r"}">${e.dir === 1 ? "BUY" : "SELL"} ${e.type === "signal" ? "SINYAL @ " + f(e.ent) : e.name + " " + f(e.price)}</span></div>`).join("") || '<span class="mu">Tidak ada kejadian</span>';
 }
 
 // ---- cadangan Twelve Data (hanya bila MT5 gagal dan kunci sudah diisi; kunci hanya di perangkat ini, bukan di repo)

@@ -1,5 +1,7 @@
-CRT SNIPER v9 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v10 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v10: kartu status di halaman web memakai istilah BUY/SELL (bukan LONG/SHORT), ada deskripsi arah entry, hasil (kena SL rugi 1R / kena TP3 untung 3R), dan peringatan "cek harga di MT5 dulu". Berubah: index.html saja.
 
 PERUBAHAN v9: HALAMAN WEB JUGA PAKAI TWELVE DATA BILA MT5 BELUM AKTIF
 - Halaman selalu mencoba MT5 dulu. Hanya bila MT5 gagal DAN kunci sudah diisi, halaman memakai Twelve Data. Bila EA hidup, Twelve tidak disentuh sama sekali.
