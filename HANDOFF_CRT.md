@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v14, 3 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v15, 4 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 

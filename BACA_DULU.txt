@@ -1,5 +1,7 @@
-CRT SNIPER v14 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v15 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v15 (4 Des 2026): angka harga di halaman web tanpa tanda koma ribuan (3658.14, bukan 3,658.14). Tidak ada perubahan lain. Berubah: index.html, crt_engine.js (hanya nomor versi). WAJIB unggah index.html dan crt_engine.js bersamaan.
 
 PERUBAHAN v14: NOTIFIKASI TIDAK LAGI BERGANTUNG PADA JADWAL CRON GITHUB
 Masalah (3 Des 2026): halaman web menampilkan sinyal SELL M15 pukul 19:15 WIB, tetapi ntfy belum menerima apa pun beberapa menit kemudian.
