@@ -1,7 +1,7 @@
 name: CRT Notifier
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "4-59/10 * * * *"
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -12,19 +12,19 @@ on:
       - ".github/workflows/**"
 concurrency:
   group: crt-notify
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 permissions:
   contents: read
 jobs:
   notify:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Pulihkan penanda "sudah dikirim"
+      - name: Pulihkan penanda sudah dikirim
         uses: actions/cache/restore@v4
         with:
           path: state.json
@@ -44,6 +44,7 @@ jobs:
           TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
           TD_BUDGET: ${{ vars.TD_BUDGET }}
           TD_SYMBOL: ${{ vars.TD_SYMBOL }}
+          LOOP_MIN: ${{ github.event_name == 'schedule' && (vars.LOOP_MIN || '50') || '0' }}
       - name: Simpan penanda
         if: always()
         uses: actions/cache/save@v4
