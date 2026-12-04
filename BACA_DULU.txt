@@ -1,5 +1,14 @@
-CRT SNIPER v15 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v16 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v16 (5 Des 2026): PAIR BARU NAS100 (Nasdaq 100)
+- Halaman web: ada dua tombol pair di atas (XAUUSD | NAS100), pilihan diingat di perangkat. Timeframe M5/M15/M30/H1 sama.
+- Notifier: target bawaan sekarang XAUUSD dan NAS100 (8 target). Judul notifikasi memuat nama pair: "CRT NAS100 M15 ...". Bila Anda pernah mengisi variabel TARGETS, HAPUS atau isi: XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60,NAS100:5,NAS100:15,NAS100:30,NAS100:60
+- NAMA SIMBOL DI MT5: tiap broker beda (NAS100, USTEC, US100, ...). Notifier: buat Variable MT5_MAP = {"NAS100":"USTEC"} (ganti sesuai broker). Halaman web: tambahkan ?nas=USTEC di alamat. Tanpa ini dipakai nama NAS100.
+- SYARAT DATA MT5: aplikasi sinyal-xauusd.vercel.app dan EA di VPS harus ikut mengirim candle NAS100 (chart NAS100 dibuka di MT5 dan EA dipasang di sana). Saya tidak bisa memeriksa aplikasi itu; bila belum, log menulis "Belum ada data MT5" untuk NAS100.
+- Cadangan NAS100: hanya Yahoo NQ=F (futures Nasdaq-100) di notifier; harga bisa beda dari CFD broker, jadi angka entry/SL/TP tidak bisa langsung dipakai di MT5. ^NDX sengaja tidak dipakai (bar jam mulai :30 dan hanya jam bursa, sehingga range H1 meleset). Twelve Data TIDAK dipakai untuk NAS100 (indeks tidak ada di paket gratis), jadi jatah 700/hari tidak bertambah. Halaman web untuk NAS100 hanya MT5.
+- Belum ada backtest NAS100 (data seed hanya XAUUSD) dan spread bawaan backtest 0,3 hanya cocok untuk emas; untuk NAS100 pakai sekitar 1-2 poin. Jangan percaya sinyalnya sebelum diuji.
+- Berubah: crt_engine.js, crt_notify.mjs, index.html, crt-notify.yml.txt (tempel ulang ke workflow), test_crt.mjs (30 tes). WAJIB unggah index.html dan crt_engine.js bersamaan.
 
 PERUBAHAN v15 (4 Des 2026): angka harga di halaman web tanpa tanda koma ribuan (3658.14, bukan 3,658.14). Tidak ada perubahan lain. Berubah: index.html, crt_engine.js (hanya nomor versi). WAJIB unggah index.html dan crt_engine.js bersamaan.
 
@@ -12,7 +21,7 @@ Perbaikan:
 3. Upload file atau tombol Run workflow langsung mengambil alih (satu kali periksa), jadi tes tidak menunggu 50 menit.
 4. Jeda awal belajar sendiri: bila Twelve Data menerbitkan candle lebih lambat, jeda dinaikkan agar jatah 800/hari tidak habis (hasil uji: sekitar 590-670 permintaan/hari untuk 4 TF).
 5. LOG BARU yang menjawab "kenapa tidak ada notifikasi": tiap TF menulis jam candle terakhir yang tutup dan satu baris "sinyal terakhir: SELL tutup 19:15, 8 mnt lalu -> sudah terkirim ke ntfy" atau "TIDAK dikirim: umurnya N mnt, batas M mnt (run GitHub terlambat)". Baris pertama log menunjukkan pemicu (schedule/push/workflow_dispatch) dan mode.
-Berubah: crt_notify.mjs, crt_engine.js (nomor versi), index.html (nomor versi), crt-notify.yml.txt, test_crt.mjs (27 tes). WAJIB unggah index.html dan crt_engine.js bersamaan.
+Berubah: crt_notify.mjs, crt_engine.js (nomor versi), index.html (nomor versi), crt-notify.yml.txt, test_crt.mjs (30 tes). WAJIB unggah index.html dan crt_engine.js bersamaan.
 PASANG (iPhone): (a) unggah crt_notify.mjs, crt_engine.js, index.html, test_crt.mjs lewat GitHub > Add file > Upload files > Commit. (b) Buka .github/workflows/crt-notify.yml > ikon pensil > hapus isinya > tempel seluruh isi crt-notify.yml.txt dari zip v14 > Commit. Setelah itu satu run manual jalan otomatis (satu kali periksa). Run terjadwal berikutnya (maks 10 menit) mulai mode loop; lamanya sekitar 50 menit itu NORMAL (bukan macet). Log run loop menampilkan "--- periksa HH:MM:SS" tiap candle tutup.
 Mematikan mode loop kapan saja tanpa mengubah file: Settings > Secrets and variables > Actions > Variables > New: LOOP_MIN = 0.
 Catatan: di tab Actions akan terlihat banyak run abu-abu "Cancelled"; itu antrean jadwal yang digantikan (hanya satu yang boleh menunggu), bukan error.
@@ -76,5 +85,5 @@ A. App ntfy di iPhone > subscribe topic CRT milik Anda (rahasiakan; jangan taruh
 B. GitHub: repo baru, upload file, buat workflow, secret CRT_NTFY_TOPIC, Actions > Run workflow.
 C. Settings > Pages > main / root untuk halaman web.
 
-UJI: node --test test_crt.mjs  (27 tes harus lulus)
+UJI: node --test test_crt.mjs  (30 tes harus lulus)
 Alat bantu analisis, bukan rekomendasi transaksi. Hasil backtest masa lalu bukan jaminan.

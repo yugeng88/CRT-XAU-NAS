@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v15, 4 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v16, 5 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -67,3 +67,7 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - Perbaikan: mode loop (`LOOP_MIN`, bawaan 50 untuk run terjadwal; 0 untuk push/manual), cron `4-59/10`, `cancel-in-progress` hanya untuk non-jadwal, jeda awal adaptif (`LOOP_LAG_S` 40, `LOOP_RETRY_S` 40, maks 6 percobaan per candle), log diagnosis `describeLast`. Simulasi loop: sinyal terkirim sekitar 20-40 dtk setelah candle tutup; Twelve sekitar 590-670 permintaan/hari untuk 4 TF (batas 700).
 - Belum diuji di GitHub sungguhan (perilaku antrean concurrency, durasi run 50 menit, run "Cancelled" abu-abu). Cek log run terjadwal pertama: harus ada "mode loop 50 menit" dan "--- periksa" tiap candle.
 - Risiko diketahui: bila jatah Twelve (TD_BUDGET 700) habis, jatuh ke Yahoo GC=F (harga beda puluhan dolar). Idealnya hidupkan EA MT5 agar Twelve tidak terpakai.
+
+## v16 (5 Des 2026): pair NAS100
+- index.html: pilihan pair (XAUUSD/NAS100), nama simbol MT5 lewat ?nas=. crt_engine.js: YAHOO_SYM NAS100 = [NQ=F] saja; TD_SYM tanpa NAS100; opts.mt5Map; TD_SYMBOL hanya untuk XAUUSD. crt_notify.mjs: TARGETS bawaan 8 target, env MT5_MAP. Workflow: tambah baris MT5_MAP. 30 tes.
+- Belum diverifikasi: apakah sinyal-xauusd.vercel.app/EA mengirim candle NAS100 dan apa nama simbol broker. Belum ada backtest NAS100 (butuh data M5 NAS100 dari MT5).

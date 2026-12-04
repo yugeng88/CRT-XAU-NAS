@@ -8,7 +8,8 @@
 //   NTFY_SERVER    bawaan https://ntfy.sh     NTFY_TOKEN  opsional bila topic dilindungi
 //   MT5_URL        bawaan https://sinyal-xauusd.vercel.app
 //   MT5_OFF        selisih jam server MT5 terhadap UTC (bawaan 0, sama seperti aplikasi sebelumnya)
-//   TARGETS        bawaan XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60   (format SIMBOL:menit)
+//   TARGETS        bawaan XAUUSD:5,15,30,60 dan NAS100:5,15,30,60   (format SIMBOL:menit)
+//   MT5_MAP        nama simbol di broker, JSON, mis. {"NAS100":"USTEC"} (bawaan: nama sama)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
 //   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
 //   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.
@@ -119,10 +120,12 @@ async function main() {
   try { cfg = JSON.parse(process.env.CRT_CFG || "{}"); } catch { console.error("CRT_CFG bukan JSON yang valid, diabaikan"); }
   const base = (process.env.MT5_URL || "https://sinyal-xauusd.vercel.app").replace(/\/+$/, "");
   const offH = process.env.MT5_OFF || 0;
+  let mt5Map = {};
+  try { mt5Map = JSON.parse(process.env.MT5_MAP || "{}"); } catch { console.error("MT5_MAP bukan JSON yang valid, diabaikan"); }
   const stateFile = process.env.STATE_FILE || path.join(process.cwd(), "state.json");
   let state = { seen: {} };
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); state.seen ||= {}; } catch { /* run pertama */ }
-  const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60").split(",").map((x) => x.trim().split(":").map((y) => y.trim())).map((x) => [x[0] && x[0].toUpperCase(), x[1]]).filter((x) => x[0] && x[1]);
+  const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60,NAS100:5,NAS100:15,NAS100:30,NAS100:60").split(",").map((x) => x.trim().split(":").map((y) => y.trim())).map((x) => [x[0] && x[0].toUpperCase(), x[1]]).filter((x) => x[0] && x[1]);
   const backup = (process.env.BACKUP || "on").toLowerCase() !== "off";
   const fresh = +(process.env.FRESH_CANDLES || 4);
   const loopMs = Math.max(0, +(process.env.LOOP_MIN || 0)) * 60000, t0 = Date.now(), endAt = t0 + loopMs;
@@ -136,7 +139,7 @@ async function main() {
   const pass = async (onlyDue) => {
     passes++;
     if (!state.td || state.td.day !== day()) state.td = { day: day(), n: 0 };
-    const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
+    const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", mt5Map, budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
     const td0 = state.td.n;
     if (onlyDue) console.log(`--- periksa ${hhmm(Date.now())}`);
     for (const [sym, T] of targets) {

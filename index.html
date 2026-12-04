@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CRT Sniper · XAUUSD</title>
+<title>CRT Sniper</title>
 <style>
 :root{--bg:#0f1115;--card:#181b22;--tx:#e6e8ec;--mu:#8a90a0;--g:#089981;--r:#f23645;--b:#5b9cf6}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,system-ui,sans-serif;padding:14px;max-width:760px;margin:auto}
@@ -14,9 +14,10 @@ svg{width:100%;height:auto;display:block}
 .row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #232733;font-size:13px}
 .row:first-child{border-top:0}
 </style></head><body>
-<h1>CRT Sniper · XAUUSD</h1>
+<h1 id="ttl">CRT Sniper · XAUUSD</h1>
 <div class="mu" id="src">Memuat…</div>
 <div class="mu" id="ver"></div>
+<div class="tabs" id="syms"></div>
 <div class="tabs" id="tabs"></div>
 <div class="card" id="status"></div>
 <div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
@@ -24,16 +25,21 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v15";
+const PAGE_VERSION = "v16";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
-const BASE = new URLSearchParams(location.search).get("mt5") || "https://sinyal-xauusd.vercel.app", SYM = "XAUUSD";
+const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
+const SYMS = [["XAUUSD", "XAUUSD", "XAUUSD"], ["NAS100", "NAS100", QS.get("nas") || "NAS100"]];   // [kunci, label, nama simbol di MT5 broker]; nama broker lain: tambahkan ?nas=USTEC di alamat
+let SYM = "XAUUSD"; try { const q = localStorage.getItem("crtSym"); if (SYMS.some((x) => x[0] === q)) SYM = q; } catch {}
+const mt5Sym = () => SYMS.find((x) => x[0] === SYM)[2];
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
 const $ = (id) => document.getElementById(id);
 const f = (v) => v == null ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 const wib = (t) => new Date(t).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
 $("tabs").innerHTML = TFS.map(([m, n]) => `<button data-t="${m}">${n}</button>`).join("");
+$("syms").innerHTML = SYMS.map(([k, n]) => `<button data-s="${k}">${n}</button>`).join("");
+$("syms").onclick = (e) => { const s = e.target.dataset.s; if (s) { SYM = s; try { localStorage.setItem("crtSym", s); } catch {} load(); } };
 $("tabs").onclick = (e) => { const t = e.target.dataset.t; if (t) { T = t; try { localStorage.setItem("crtTf", t); } catch {} load(); } };
 
 function chart(k, rng, trade) {
@@ -71,7 +77,8 @@ function show(k, h1, A) {
 const getKey = () => { try { return localStorage.getItem("crtTdKey") || ""; } catch { return ""; } };
 const bk = (tf) => Math.floor(Date.now() / (tf * 60000));
 async function tdGet(tf) {                       // sekali per candle baru; hasil disimpan agar jatah 800/hari awet
-  const ck = "crtTd_" + tf; let c = null;
+  if (!TD_SYM[SYM]) throw new Error(SYM + " tidak punya cadangan Twelve Data (indeks tidak ada di paket gratis)");
+  const ck = "crtTd_" + SYM + "_" + tf; let c = null;
   try { c = JSON.parse(localStorage.getItem(ck)); } catch {}
   if (c && c.b === bk(tf)) { if (c.err) throw new Error(c.err); if (c.ok) return c.r; }
   let r;
@@ -98,10 +105,13 @@ refreshKeyLabel();
 async function load() {
   if (busy) return; busy = true;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === T));
+  document.querySelectorAll("#syms button").forEach((b) => b.classList.toggle("on", b.dataset.s === SYM));
+  $("ttl").textContent = "CRT Sniper · " + SYM;
   try {
     let b, h;
-    try { b = await loadMt5(BASE, SYM, T, 0); h = await loadMt5(BASE, SYM, "60", 0); }       // MT5 selalu dicoba dulu; bila sehat, Twelve tidak disentuh
+    try { b = await loadMt5(BASE, mt5Sym(), T, 0); h = await loadMt5(BASE, mt5Sym(), "60", 0); }       // MT5 selalu dicoba dulu; bila sehat, Twelve tidak disentuh
     catch (e) {
+      if (!TD_SYM[SYM]) throw new Error(e.message + " | " + SYM + ": halaman web hanya memakai MT5 (notifikasi ntfy memakai cadangan Yahoo NQ=F).");
       if (!getKey()) throw new Error(e.message + " | Isi kunci Twelve Data di bagian bawah halaman untuk memakai data cadangan.");
       try { b = +T === 60 ? await tdGet(60) : await tdGet(+T); h = +T === 60 ? b : await tdGet(60); }
       catch (e2) { throw new Error(e.message + " | cadangan: " + e2.message); }

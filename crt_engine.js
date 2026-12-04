@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v15";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v16";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "cancel" }; // sama dengan input bawaan Pine
 
@@ -114,7 +114,7 @@ export async function loadMt5(base, sym, T, offH = 0) {
 
 // ---------------------------------------------------------------- data cadangan: Yahoo Finance (tanpa kunci API)
 // Dipakai HANYA bila data MT5 gagal. Harga Yahoo bisa beda beberapa dolar dari broker MT5, jadi sinyal bisa sedikit beda.
-export const YAHOO_SYM = { XAUUSD: ["XAUUSD=X", "GC=F"] };   // spot dulu, lalu futures emas (harga futures bisa beda dari spot)
+export const YAHOO_SYM = { XAUUSD: ["XAUUSD=X", "GC=F"], NAS100: ["NQ=F"] };   // NAS100: futures Nasdaq-100 (^NDX tidak dipakai: bar jamnya mulai :30 dan hanya jam bursa, range H1 jadi meleset)   // spot dulu, lalu futures emas (harga futures bisa beda dari spot)
 const YAHOO_IV = { 5: ["5m", "60d"], 15: ["15m", "60d"], 30: ["30m", "60d"], 60: ["60m", "60d"] };
 export function parseYahoo(j, T, now = Date.now()) {
   const r = j && j.chart && j.chart.result && j.chart.result[0];
@@ -136,13 +136,14 @@ export async function loadYahoo(ys, T) {
   try {
     const r = await fetch(u, { signal: c.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; crt-notifier)" } });
     if (!r.ok) throw new Error(`Yahoo ${ys}: HTTP ${r.status}`);
-    const fut = ys.endsWith("=F") ? ", futures: harga bisa beda dari spot dan tertunda" : "";
+    const fut = ys.endsWith("=F") ? ", futures: harga bisa beda dari CFD broker dan tertunda" : "";
     return { k: parseYahoo(await r.json(), T), name: `Yahoo ${ys} (CADANGAN, harga bisa beda dari broker${fut})` };
   } finally { clearTimeout(t); }
 }
 // ---------------------------------------------------------------- data cadangan utama: Twelve Data (spot XAU/USD, butuh kunci API gratis)
 // Urutan cadangan: MT5 -> Twelve Data (bila TWELVE_KEY ada) -> Yahoo. Batas gratis 800 kredit/hari, jadi ada penghitung jatah harian + cache H1 per run.
-export const TD_SYM = { XAUUSD: "XAU/USD" };
+export const TD_SYM = { XAUUSD: "XAU/USD" };   // NAS100 sengaja tidak ada: indeks tidak termasuk paket gratis Twelve Data. Isi opts.tdSyms = {NAS100:"..."} bila punya paket yang mendukung.
+// Nama simbol di MT5 berbeda per broker (NAS100, USTEC, US100, ...). opts.mt5Map = {NAS100:"USTEC"} menerjemahkan nama kita ke nama broker.
 const TD_IV = { 5: ["5min", 1500], 15: ["15min", 1000], 30: ["30min", 800], 60: ["1h", 500] };   // [interval, jumlah candle]
 export function parseTwelve(j, T, now = Date.now()) {
   if (!j || j.status === "error" || !Array.isArray(j.values)) throw new Error("Twelve Data: " + ((j && j.message) || "tidak ada hasil"));
@@ -175,10 +176,11 @@ export async function loadTwelve(tdSym, T, key) {
 // MT5 dulu; bila gagal dan cadangan tidak dimatikan: Twelve Data (bila ada kunci), lalu tiap simbol Yahoo. TF dan H1 selalu dari SATU sumber yang sama.
 // opts: { tdKey, tdSym, budget:{use():bool, n, max}, cache:Map, tdState:{last:{},h1:null} (disimpan di state.json), now }  (semuanya opsional)
 export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
-  try { return { b: await loadMt5(base, sym, T, offH), h: await loadMt5(base, sym, "60", offH), note: null }; }
+  const ms = (opts.mt5Map && opts.mt5Map[sym]) || sym;
+  try { return { b: await loadMt5(base, ms, T, offH), h: await loadMt5(base, ms, "60", offH), note: null }; }
   catch (e) {
     if (!backup) throw e;
-    const errs = [], tdSym = opts.tdKey ? (opts.tdSym || TD_SYM[sym]) : null;
+    const errs = [], tdSym = opts.tdKey ? ((opts.tdSyms && opts.tdSyms[sym]) || (sym === "XAUUSD" ? opts.tdSym : "") || TD_SYM[sym] || null) : null;   // TD_SYMBOL (opts.tdSym) hanya untuk emas
     if (tdSym) {
       const now = opts.now || Date.now(), st = opts.tdState, bk = (tf) => Math.floor(now / (+tf * 60000));
       // Hemat jatah: cadangan hanya diambil sekali per candle baru yang tertutup (M5 tiap 5 menit, M30 tiap 30 menit, dst); H1 disimpan di state antar run.

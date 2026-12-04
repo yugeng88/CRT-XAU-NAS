@@ -38,6 +38,7 @@ jobs:
           NTFY_SERVER: ${{ vars.NTFY_SERVER }}
           MT5_URL: ${{ vars.MT5_URL }}
           MT5_OFF: ${{ vars.MT5_OFF }}
+          MT5_MAP: ${{ vars.MT5_MAP }}
           TARGETS: ${{ vars.TARGETS }}
           CRT_CFG: ${{ vars.CRT_CFG }}
           BACKUP: ${{ vars.BACKUP }}
