@@ -1,5 +1,13 @@
-CRT SNIPER v19 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v20 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v20 (5 Des 2026): PAIR BARU BTCUSD (Bitcoin), tombol ketiga di halaman web dan 4 target notifikasi baru.
+- Halaman web: tombol XAUUSD | NAS100 | BTCUSD. Candle BTCUSD dari MT5 lewat aplikasi sinyal (kunci "BTCUSD").
+- Notifier: target bawaan sekarang 12 (tambah BTCUSD:5,15,30,60). Bila TARGETS pernah Anda isi sendiri, tambahkan: BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60
+- Cadangan bila MT5 mati: Yahoo BTC-USD (spot Bitcoin gabungan bursa, buka 24 jam, harga bisa beda dari CFD broker). Twelve Data TIDAK dipakai untuk BTCUSD, jadi jatah 700/hari tidak bertambah.
+- SYARAT DI MT5: EA SinyalMT5 versi 1.10 (dari zip aplikasi v19.45), isi input SimbolBTC dengan nama persis di Market Watch (mis. BTCUSD, BTCUSDm, BTCUSD.), dan aplikasi sinyal sudah v19.45. Tanpa itu log menulis "Belum ada data MT5" untuk BTCUSD dan notifier memakai Yahoo.
+- BELUM ADA BACKTEST BTCUSD. Mesin CRT hanya diuji pada emas; jangan percaya sinyal BTCUSD sebelum forward-test di demo. Bitcoin tidak punya jeda pasar dan sering bergerak liar di akhir pekan.
+- Berubah: crt_engine.js, index.html, crt_notify.mjs, test_crt.mjs (34 tes). WAJIB unggah index.html dan crt_engine.js bersamaan.
 
 PERUBAHAN v19 (5 Des 2026): ENTRY DAN SL TIDAK LAGI DATANG BERSAMAAN. Kasus nyata: notifikasi "SHORT SNIPER @ 3758.68" dan "SHORT SL HIT" XAUUSD M30 masuk di menit yang sama (juga terjadi sehari sebelumnya). Artinya sinyal baru terdeteksi SETELAH trade selesai. Sekarang: sinyal yang baru terlihat dan trade-nya sudah kena SL/TP3 TIDAK dikirim (log: "N sinyal tidak dikirim ... terlambat terdeteksi"); sinyal yang terlambat tetapi masih jalan dikirim dengan baris "TERLAMBAT N mnt". Ini hanya menyembunyikan gejala; penyebab terlambatnya (run GitHub telat / data MT5-cadangan telat) harus dicek di log Actions: cari baris "sinyal terakhir: ..." dan jam "Mulai". Berubah: crt_notify.mjs, crt_engine.js, index.html (nomor versi), test_crt.mjs (32 tes).
 

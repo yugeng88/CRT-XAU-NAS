@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v19";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v20";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "cancel" }; // sama dengan input bawaan Pine
 
@@ -114,7 +114,7 @@ export async function loadMt5(base, sym, T, offH = 0) {
 
 // ---------------------------------------------------------------- data cadangan: Yahoo Finance (tanpa kunci API)
 // Dipakai HANYA bila data MT5 gagal. Harga Yahoo bisa beda beberapa dolar dari broker MT5, jadi sinyal bisa sedikit beda.
-export const YAHOO_SYM = { XAUUSD: ["XAUUSD=X", "GC=F"], NAS100: ["NQ=F"] };   // NAS100: futures Nasdaq-100 (^NDX tidak dipakai: bar jamnya mulai :30 dan hanya jam bursa, range H1 jadi meleset)   // spot dulu, lalu futures emas (harga futures bisa beda dari spot)
+export const YAHOO_SYM = { XAUUSD: ["XAUUSD=X", "GC=F"], NAS100: ["NQ=F"], BTCUSD: ["BTC-USD"] };   // BTCUSD (v20): spot Bitcoin gabungan bursa, 24/7, tanpa tanda "="    // NAS100: futures Nasdaq-100 (^NDX tidak dipakai: bar jamnya mulai :30 dan hanya jam bursa, range H1 jadi meleset)   // spot dulu, lalu futures emas (harga futures bisa beda dari spot)
 const YAHOO_IV = { 5: ["5m", "60d"], 15: ["15m", "60d"], 30: ["30m", "60d"], 60: ["60m", "60d"] };
 export function parseYahoo(j, T, now = Date.now()) {
   const r = j && j.chart && j.chart.result && j.chart.result[0];
@@ -142,9 +142,9 @@ export async function loadYahoo(ys, T) {
 }
 // ---------------------------------------------------------------- data cadangan utama: Twelve Data (spot XAU/USD, butuh kunci API gratis)
 // Urutan cadangan: MT5 -> Twelve Data (bila TWELVE_KEY ada) -> Yahoo. Batas gratis 800 kredit/hari, jadi ada penghitung jatah harian + cache H1 per run.
-export const TD_SYM = { XAUUSD: "XAU/USD" };   // NAS100 sengaja tidak ada: indeks tidak termasuk paket gratis Twelve Data. Isi opts.tdSyms = {NAS100:"..."} bila punya paket yang mendukung.
+export const TD_SYM = { XAUUSD: "XAU/USD" };   // BTCUSD (v20) sengaja tidak ada: Yahoo BTC-USD sudah cukup dekat dan jatah Twelve tidak bertambah. NAS100 sengaja tidak ada: indeks tidak termasuk paket gratis Twelve Data. Isi opts.tdSyms = {NAS100:"..."} bila punya paket yang mendukung.
 // Nama instrumen di aplikasi sinyal (kunci yang dikirim EA SinyalMT5): emas = "XAUUSD", Nasdaq = "NASDAQ" (bukan NAS100). Nama simbol broker (NAS100/USTEC/...) diatur di input EA, bukan di sini.
-export const MT5_KEY = { NAS100: "NASDAQ" };
+export const MT5_KEY = { NAS100: "NASDAQ" };   // BTCUSD tidak perlu dipetakan: EA SinyalMT5 v1.10 mengirim kunci "BTCUSD"
 // opts.mt5Map = {NAS100:"..."} menimpa kunci di atas (jarang perlu).
 const TD_IV = { 5: ["5min", 1500], 15: ["15min", 1000], 30: ["30min", 800], 60: ["1h", 500] };   // [interval, jumlah candle]
 export function parseTwelve(j, T, now = Date.now()) {

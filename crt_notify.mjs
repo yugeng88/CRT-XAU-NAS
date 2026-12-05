@@ -8,7 +8,7 @@
 //   NTFY_SERVER    bawaan https://ntfy.sh     NTFY_TOKEN  opsional bila topic dilindungi
 //   MT5_URL        bawaan https://sinyal-xauusd.vercel.app
 //   MT5_OFF        selisih jam server MT5 terhadap UTC (bawaan 0, sama seperti aplikasi sebelumnya)
-//   TARGETS        bawaan XAUUSD:5,15,30,60 dan NAS100:5,15,30,60   (format SIMBOL:menit)
+//   TARGETS        bawaan XAUUSD, NAS100, dan BTCUSD masing-masing 5,15,30,60   (format SIMBOL:menit)
 //   MT5_MAP        (jarang perlu) menimpa nama instrumen di aplikasi sinyal, JSON; bawaan: NAS100 -> NASDAQ (kunci yang dikirim EA)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
 //   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
@@ -130,7 +130,7 @@ async function main() {
   const stateFile = process.env.STATE_FILE || path.join(process.cwd(), "state.json");
   let state = { seen: {} };
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); state.seen ||= {}; } catch { /* run pertama */ }
-  const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60,NAS100:5,NAS100:15,NAS100:30,NAS100:60").split(",").map((x) => x.trim().split(":").map((y) => y.trim())).map((x) => [x[0] && x[0].toUpperCase(), x[1]]).filter((x) => x[0] && x[1]);
+  const targets = (process.env.TARGETS || "XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60,NAS100:5,NAS100:15,NAS100:30,NAS100:60,BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60").split(",").map((x) => x.trim().split(":").map((y) => y.trim())).map((x) => [x[0] && x[0].toUpperCase(), x[1]]).filter((x) => x[0] && x[1]);
   const backup = (process.env.BACKUP || "on").toLowerCase() !== "off";
   const fresh = +(process.env.FRESH_CANDLES || 4);
   const loopMs = Math.max(0, +(process.env.LOOP_MIN || 0)) * 60000, t0 = Date.now(), endAt = t0 + loopMs;

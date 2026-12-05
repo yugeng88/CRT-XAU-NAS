@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v19, 5 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v20, 5 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -80,3 +80,7 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 
 ## v19 (5 Des 2026)
 - Laporan pengguna (screenshot ntfy): XAUUSD M30 SHORT SNIPER @3758.68 dan SL HIT 3769.96 masuk bersamaan pukul 02.50; pola sama sehari sebelumnya (entry 3634.21 / SL 3650.24). Diagnosis: sinyal terdeteksi terlambat (>=1 candle). collect() sekarang membuang sinyal yang sudah selesai saat pertama terlihat dan menandai sinyal telat. Penyebab keterlambatan BELUM diketahui: minta log Actions sekitar jam candle sinyal (baris "Mulai", "--- periksa", "sinyal terakhir"). Ide: tambah catatan pada log bila sumber data M30 selalu cadangan.
+
+## v20 (5 Des 2026): pair BTCUSD
+- Permintaan pengguna: tambah BTCUSD ke aplikasi sinyal, EA SinyalMT5, dan CRT. crt_engine.js: YAHOO_SYM.BTCUSD = ["BTC-USD"]; TD_SYM tanpa BTCUSD (hemat jatah Twelve); MT5_KEY tanpa pemetaan (EA v1.10 mengirim kunci "BTCUSD"). index.html: tombol ketiga. crt_notify.mjs: TARGETS bawaan 12. 34 tes.
+- Belum diverifikasi: nama simbol broker untuk Bitcoin (input SimbolBTC di EA), spread/lot BTC di broker pengguna, perilaku mesin CRT pada data BTC (tidak ada backtest; data seed hanya XAUUSD).

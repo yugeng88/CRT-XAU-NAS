@@ -109,7 +109,7 @@ test("SL di sisi salah hanya terjadi di mode pine; cancel membatalkan, extreme m
 });
 
 // ---- data cadangan Yahoo (dengan fetch palsu, tanpa internet)
-import { parseYahoo, loadPair } from "./crt_engine.js";
+import { parseYahoo, loadPair, YAHOO_SYM, TD_SYM } from "./crt_engine.js";
 const yahooJson = (n, T, now) => {
   const ts = [], o = [], h = [], l = [], c = [];
   for (let i = n; i >= 1; i--) { ts.push(Math.floor((now - i * T * 60000 - T * 60000) / 1000)); o.push(100); h.push(101); l.push(99); c.push(100.5); }
@@ -332,6 +332,31 @@ test("NAS100: target bawaan notifier, MT5_MAP di workflow, pilihan pair di halam
   assert.match(rd("crt-notify.yml.txt"), /MT5_MAP: \$\{\{ vars\.MT5_MAP \}\}/);
   assert.match(rd("index.html"), /id="syms"/);
   assert.match(rd("index.html"), /"NASDAQ"/);
+});
+
+// ---- v20: pair BTCUSD
+test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, Twelve Data tidak disentuh", async () => {
+  const realFetch = globalThis.fetch, now = Date.now(), urls = [];
+  try {
+    globalThis.fetch = async (u) => {
+      u = String(u); urls.push(u);
+      if (!u.includes("yahoo")) return { ok: false, status: 404, json: async () => ({ error: "Belum ada data MT5" }) };
+      return { ok: true, status: 200, json: async () => yahooJson(60, u.includes("interval=60m") ? 60 : 15, now) };
+    };
+    const r = await loadPair("http://mt5.test", "BTCUSD", "15", 0, true, { tdKey: "K", tdSym: "XAU/USD" });
+    assert.match(r.b.name, /BTC-USD/); assert.match(r.h.name, /BTC-USD/);
+    assert.ok(urls.some((u) => u.includes("symbol=BTCUSD&")), "kunci ke aplikasi sinyal = BTCUSD");
+    assert.ok(urls.every((u) => !u.includes("twelvedata")), "Twelve Data tidak dipakai untuk BTCUSD (TD_SYMBOL hanya untuk emas)");
+    assert.ok(YAHOO_SYM.BTCUSD.length === 1 && !("BTCUSD" in TD_SYM));
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v20", () => {
+  const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
+  assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
+  assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
+  assert.equal(VERSION, "v20");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v20"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda

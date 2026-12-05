@@ -25,11 +25,11 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v19";
+const PAGE_VERSION = "v20";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
-const SYMS = [["XAUUSD", "XAUUSD", "XAUUSD"], ["NAS100", "NAS100", QS.get("nas") || "NASDAQ"]];   // [kunci, label, nama instrumen di aplikasi sinyal]. EA SinyalMT5 mengirim Nasdaq dengan kunci "NASDAQ"; nama simbol broker diatur di input EA
+const SYMS = [["XAUUSD", "XAUUSD", "XAUUSD"], ["NAS100", "NAS100", QS.get("nas") || "NASDAQ"], ["BTCUSD", "BTCUSD", "BTCUSD"]];   // [kunci, label, nama instrumen di aplikasi sinyal]. EA SinyalMT5 mengirim Nasdaq dengan kunci "NASDAQ"; nama simbol broker diatur di input EA
 let SYM = "XAUUSD"; try { const q = localStorage.getItem("crtSym"); if (SYMS.some((x) => x[0] === q)) SYM = q; } catch {}
 const mt5Sym = () => SYMS.find((x) => x[0] === SYM)[2];
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
@@ -111,7 +111,7 @@ async function load() {
     let b, h;
     try { b = await loadMt5(BASE, mt5Sym(), T, 0); h = await loadMt5(BASE, mt5Sym(), "60", 0); }       // MT5 selalu dicoba dulu; bila sehat, Twelve tidak disentuh
     catch (e) {
-      if (!TD_SYM[SYM]) throw new Error(e.message + " | " + SYM + ": halaman web hanya memakai MT5 (notifikasi ntfy memakai cadangan Yahoo NQ=F).");
+      if (!TD_SYM[SYM]) throw new Error(e.message + " | " + SYM + ": halaman web hanya memakai MT5 (notifikasi ntfy memakai cadangan Yahoo: NQ=F untuk NAS100, BTC-USD untuk BTCUSD).");
       if (!getKey()) throw new Error(e.message + " | Isi kunci Twelve Data di bagian bawah halaman untuk memakai data cadangan.");
       try { b = +T === 60 ? await tdGet(60) : await tdGet(+T); h = +T === 60 ? b : await tdGet(60); }
       catch (e2) { throw new Error(e.message + " | cadangan: " + e2.message); }
