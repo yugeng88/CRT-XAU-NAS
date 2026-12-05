@@ -1,5 +1,7 @@
-CRT SNIPER v18 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v19 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v19 (5 Des 2026): ENTRY DAN SL TIDAK LAGI DATANG BERSAMAAN. Kasus nyata: notifikasi "SHORT SNIPER @ 3758.68" dan "SHORT SL HIT" XAUUSD M30 masuk di menit yang sama (juga terjadi sehari sebelumnya). Artinya sinyal baru terdeteksi SETELAH trade selesai. Sekarang: sinyal yang baru terlihat dan trade-nya sudah kena SL/TP3 TIDAK dikirim (log: "N sinyal tidak dikirim ... terlambat terdeteksi"); sinyal yang terlambat tetapi masih jalan dikirim dengan baris "TERLAMBAT N mnt". Ini hanya menyembunyikan gejala; penyebab terlambatnya (run GitHub telat / data MT5-cadangan telat) harus dicek di log Actions: cari baris "sinyal terakhir: ..." dan jam "Mulai". Berubah: crt_notify.mjs, crt_engine.js, index.html (nomor versi), test_crt.mjs (32 tes).
 
 PERUBAHAN v18 (5 Des 2026): KUNCI NASDAQ. Dari kode EA SinyalMT5.mq5: EA sudah mengirim Nasdaq ke aplikasi dengan nama instrumen "NASDAQ" (bukan "NAS100"), makanya aplikasi menjawab "Instrumen atau timeframe tidak dikenal" untuk NAS100. Sekarang halaman web dan notifier meminta symbol=NASDAQ. Tombol di halaman tetap tertulis NAS100. KOREKSI v16: nama simbol broker (NAS100/USTEC/...) TIDAK diatur di halaman atau MT5_MAP, melainkan di input EA "SimbolNAS" (salin persis dari Market Watch). MT5_MAP dan ?nas= tidak perlu diisi. Berubah: index.html, crt_engine.js, crt_notify.mjs (komentar), test_crt.mjs (30 tes). Unggah index.html dan crt_engine.js bersamaan.
 SYARAT di MT5: EA SinyalMT5 terpasang, input Kunci = CRON_SECRET, SimbolNAS terisi dan ada di Market Watch, Allow WebRequest ke sinyal-xauusd.vercel.app. EA mengirim data hanya saat ada candle M1 baru, jadi pasar NAS100 harus buka.
@@ -91,5 +93,5 @@ A. App ntfy di iPhone > subscribe topic CRT milik Anda (rahasiakan; jangan taruh
 B. GitHub: repo baru, upload file, buat workflow, secret CRT_NTFY_TOPIC, Actions > Run workflow.
 C. Settings > Pages > main / root untuk halaman web.
 
-UJI: node --test test_crt.mjs  (30 tes harus lulus)
+UJI: node --test test_crt.mjs  (32 tes harus lulus)
 Alat bantu analisis, bukan rekomendasi transaksi. Hasil backtest masa lalu bukan jaminan.

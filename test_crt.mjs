@@ -333,3 +333,22 @@ test("NAS100: target bawaan notifier, MT5_MAP di workflow, pilihan pair di halam
   assert.match(rd("index.html"), /id="syms"/);
   assert.match(rd("index.html"), /"NASDAQ"/);
 });
+
+// ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
+test("collect: sinyal yang sudah kena SL/TP3 saat pertama terlihat tidak dikirim (entry+SL tidak datang bersamaan)", () => {
+  const T = 30, ms = T * 60000, now = Date.now(), t0 = now - 3 * ms;
+  const sig = { type: "signal", t: t0, key: "k1", dir: -1, ent: 10, sl: 12, risk: 2, tp: [8, 6, 4], R: [1, 2, 3], rangeLow: 0, rangeHigh: 5 };
+  const sl = { type: "hit", t: t0 + ms, key: "k1", dir: -1, name: "SL", price: 12, ent: 10, sl: 12 };
+  const ev = collect([sig, sl], "XAUUSD", T, { seen: {} }, now);
+  assert.equal(ev.length, 0); assert.equal(ev.skipped, 1);
+  const tp1 = { ...sl, name: "TP1", price: 8 };                       // belum selesai: tetap dikirim
+  assert.equal(collect([sig, tp1], "XAUUSD", T, { seen: {} }, now).length, 2);
+  const st = { seen: { "XAUUSD:30:k1|sig": 1 } };                      // sinyal sudah terkirim tepat waktu: SL tetap dikirim
+  assert.deepEqual(collect([sig, sl], "XAUUSD", T, st, now).map((x) => x.id.split("|")[1]), ["SL"]);
+});
+test("collect: sinyal telat ditandai (late), sinyal tepat waktu tidak", () => {
+  const T = 30, ms = T * 60000, now = Date.now();
+  const mk = (age, key) => ({ type: "signal", t: now - age * 60000 - ms, key, dir: 1, ent: 1, sl: 0, risk: 1, tp: [2, 3, 4], R: [1, 2, 3], rangeLow: 0, rangeHigh: 5 });
+  assert.equal(collect([mk(1, "a")], "XAUUSD", T, { seen: {} }, now)[0].late, 0);
+  assert.equal(collect([mk(40, "b")], "XAUUSD", T, { seen: {} }, now)[0].late, 40);
+});

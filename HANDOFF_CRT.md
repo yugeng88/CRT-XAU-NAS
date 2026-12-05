@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v18, 5 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v19, 5 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -77,3 +77,6 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 
 ## v18 (5 Des 2026)
 - SinyalMT5.mq5 (dari pengguna) mengirim dua instrumen dengan kunci "XAUUSD" dan "NASDAQ" ke POST /api/mt5; broker symbol diatur di input EA (SimbolXAU, SimbolNAS). Maka permintaan baca harus symbol=NASDAQ: MT5_KEY di crt_engine.js memetakan NAS100 -> NASDAQ. Belum diverifikasi: /api/candles?symbol=NASDAQ di Vercel (kode Vercel tidak ada di zip). Catatan v16 tentang MT5_MAP/?nas= untuk nama broker keliru.
+
+## v19 (5 Des 2026)
+- Laporan pengguna (screenshot ntfy): XAUUSD M30 SHORT SNIPER @3758.68 dan SL HIT 3769.96 masuk bersamaan pukul 02.50; pola sama sehari sebelumnya (entry 3634.21 / SL 3650.24). Diagnosis: sinyal terdeteksi terlambat (>=1 candle). collect() sekarang membuang sinyal yang sudah selesai saat pertama terlihat dan menandai sinyal telat. Penyebab keterlambatan BELUM diketahui: minta log Actions sekitar jam candle sinyal (baris "Mulai", "--- periksa", "sinyal terakhir"). Ide: tambah catatan pada log bila sumber data M30 selalu cadangan.

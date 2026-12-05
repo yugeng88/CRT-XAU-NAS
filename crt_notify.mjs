@@ -62,7 +62,12 @@ export function collect(events, sym, T, state, now = Date.now(), fresh = 4) {
     const closeT = e.t + ms;
     if (e.type === "signal") {
       const id = pre + e.key + "|sig";
-      if (!state.seen[id] && now - closeT <= lim) { out.push({ id, e }); queued.add(e.key); }
+      if (!state.seen[id] && now - closeT <= lim) {
+        // v19: sinyal yang baru terlihat tetapi trade-nya SUDAH selesai (SL/TP3) tidak dikirim: entry + SL yang datang bersamaan tidak berguna.
+        if (events.some((x) => x.type === "hit" && x.key === e.key && (x.name === "SL" || x.name === "TP3"))) { out.skipped = (out.skipped || 0) + 1; continue; }
+        const age = Math.round((now - closeT) / 60000);
+        out.push({ id, e, late: age > T / 2 ? age : 0 }); queued.add(e.key);
+      }
     } else {
       const id = pre + e.key + "|" + e.name;
       const known = state.seen[pre + e.key + "|sig"] || queued.has(e.key);
@@ -154,8 +159,10 @@ async function main() {
         const ev = collect(events, sym, +T, state, now, fresh);
         const lastClose = b.k[b.k.length - 1].t + ms, have = lastClose >= bkt * ms;
         console.log(`${sym} ${name}: ${b.name}, ${b.k.length} candle (terakhir tutup ${hhmm(lastClose)}${have ? "" : ", BELUM ada candle yang baru tutup"}), H1 ${h.k.length}, ${events.filter((x) => x.type === "signal").length} sinyal di data, ${ev.length} notifikasi baru`);
+        if (ev.skipped) console.log(`  ${ev.skipped} sinyal tidak dikirim karena baru terlihat setelah trade-nya selesai (SL/TP3) -> terlambat terdeteksi`);
         for (const x of ev) {
           const m = buildMessage(sym, +T, x.e, b.name);
+          if (x.late) m.body += `\nTERLAMBAT ${x.late} mnt sejak candle tutup: cek harga sekarang di MT5, entry mungkin sudah jauh.`;
           const r = await sendNtfy(m);
           if (r.ok) { state.seen[x.id] = Date.now(); sent++; } else { failed++; console.error("GAGAL kirim:", m.title, "->", r.error); }
         }
