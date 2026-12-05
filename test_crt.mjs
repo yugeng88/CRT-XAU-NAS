@@ -292,7 +292,7 @@ test("workflow: jadwal tidak di :00/:15/:30/:45, loop untuk run terjadwal, uploa
   for (let x = +m[1]; x <= +m[2]; x += +m[3]) mins.add(x);
   for (const x of mins) assert.notEqual(x % 15, 0, "menit " + x + " bentrok dengan jam sibuk GitHub");
   assert.match(y, /LOOP_MIN:.*schedule/);
-  assert.match(y, /cancel-in-progress:\s*\$\{\{\s*github\.event_name != 'schedule'\s*\}\}/);
+  assert.match(y, /cancel-in-progress:\s*\$\{\{[^}]*github\.event_name == 'push'/);   // upload/Run manual mengambil alih; run yang menyambung diri (loop=true) dan jadwal tidak
   assert.match(y, /timeout-minutes:\s*58/);
   assert.match(y, /if: always\(\)/);
 });
@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v20", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v21", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v20");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v20"/);
+  assert.equal(VERSION, "v21");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v21"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -376,4 +376,21 @@ test("collect: sinyal telat ditandai (late), sinyal tepat waktu tidak", () => {
   const mk = (age, key) => ({ type: "signal", t: now - age * 60000 - ms, key, dir: 1, ent: 1, sl: 0, risk: 1, tp: [2, 3, 4], R: [1, 2, 3], rangeLow: 0, rangeHigh: 5 });
   assert.equal(collect([mk(1, "a")], "XAUUSD", T, { seen: {} }, now)[0].late, 0);
   assert.equal(collect([mk(40, "b")], "XAUUSD", T, { seen: {} }, now)[0].late, 40);
+});
+
+// ---- v21: rantai run menyambung dirinya sendiri (tidak lagi bergantung pada jadwal cron GitHub)
+test("workflow v21: run menyambung run berikutnya lewat workflow_dispatch loop=true", () => {
+  const y = fs.readFileSync(new URL("./crt-notify.yml.txt", import.meta.url), "utf8");
+  assert.match(y, /workflow_dispatch:[^\n]*\n\s+inputs:\s*\n\s+loop:/);                    // input loop
+  assert.match(y, /actions:\s*write/);                                                      // izin memicu workflow
+  assert.match(y, /gh workflow run crt-notify\.yml[^\n]*-f loop=true/);
+  assert.match(y, /if: always\(\) && !cancelled\(\)[^\n]*vars\.LOOP_MIN != '0'/);            // LOOP_MIN=0 mematikan rantai
+  assert.match(y, /LOOP_MIN:[^\n]*schedule[^\n]*inputs\.loop == 'true'|LOOP_MIN:[^\n]*inputs\.loop == 'true'[^\n]*schedule/);
+  // run yang menyambung diri tidak boleh membatalkan run yang sedang jalan; upload dan Run manual boleh
+  const m = y.match(/cancel-in-progress:\s*\$\{\{([^}]*)\}\}/)[1];
+  const ev = (event, loop) => new Function("github", "inputs", "return " + m)({ event_name: event }, { loop });
+  assert.equal(ev("push"), true); assert.equal(ev("schedule"), false);
+  assert.equal(ev("workflow_dispatch", "false"), true); assert.equal(ev("workflow_dispatch", "true"), false);
+  // langkah menyambung berada SETELAH langkah simpan penanda
+  assert.ok(y.indexOf("Simpan penanda") < y.indexOf("Sambung run berikutnya"));
 });

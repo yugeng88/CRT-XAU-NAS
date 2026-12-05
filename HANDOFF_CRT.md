@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v20, 5 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v21, 6 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -51,6 +51,13 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - v11: VERSION di crt_engine.js + PAGE_VERSION di index.html (harus sama dan sama dengan nomor zip; naikkan keduanya setiap rilis). Halaman menampilkan versi dan cek server; log notifier mencetak versi.
 - v12: index.html memakai import namespace agar tidak blank bila crt_engine.js lama (kasus nyata: pengguna upload index v11 tanpa engine v11 -> halaman macet di Memuat...). Wajib naikkan VERSION dan PAGE_VERSION bersama.
 - v13: index.html memakai dynamic import berversi ./crt_engine.js?v=PAGE_VERSION (cache Safari menahan mesin lama walau repo sudah baru). Wajib naikkan PAGE_VERSION dan VERSION bersama.
+
+## Update 6 Des 2026 (v21)
+- Pengguna melapor aplikasi tidak mengeluarkan sinyal/notifikasi. Halaman web (v20) menampilkan sinyal BTCUSD 20:30-21:00 WIB (Sabtu) dengan TP1 tercapai, tetapi ntfy terakhir menerima BTCUSD M5 LONG @44,082.40 (= sinyal 18:15 WIB).
+- Log run Actions (mulai 17:36 WIB, 49m33s, sukses): notifier bekerja (sinyal 18:15 terkirim), tetapi run itu run terakhir; tidak ada run lanjutan setelah 18:26. Sinyal M5 16:05 dan M15 15:30 tidak terkirim karena run baru mulai 17:36. Akar masalah: rantai run bergantung pada cron GitHub.
+- Emas dan NAS100 tutup di akhir pekan (data MT5 H1 berhenti 05:00 WIB Sabtu); BTCUSD buka 24/7. Selama trade aktif di satu TF, mesin tidak memberi sinyal baru di TF itu (aturan Pine).
+- v21: run menyambung dirinya sendiri lewat workflow_dispatch (hanya crt-notify.yml.txt berubah, plus nomor versi). Belum diuji di GitHub.
+- Topic ntfy terlihat di screenshot dan mirip contoh di percakapan: disarankan diganti dengan yang acak (ubah secret CRT_NTFY_TOPIC dan subscribe ulang).
 
 ## Langkah berikutnya (urut)
 1. Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.

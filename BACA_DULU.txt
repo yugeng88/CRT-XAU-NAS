@@ -1,5 +1,13 @@
-CRT SNIPER v20 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v21 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v21 (6 Des 2026): NOTIFIKASI TIDAK LAGI PUTUS KARENA JADWAL CRON GITHUB.
+Kasus nyata: run loop terakhir berakhir 18:26 WIB (Sabtu) dan tidak ada run lanjutan; sinyal BTCUSD 20:30-21:00 WIB tampil di halaman web tetapi tidak ada notifikasi. Log juga menunjukkan celah sebelumnya (sinyal M5 16:05 tidak terkirim karena run baru mulai 17:36). Penyebab: rantai run hanya bergantung pada cron GitHub, yang sering telat atau jatuh.
+Perbaikan (HANYA crt-notify.yml.txt): di akhir tiap run, langkah baru "Sambung run berikutnya" memicu run berikutnya sendiri (gh workflow run ... -f loop=true). Run baru antre di belakang run yang sedang selesai, jadi nyaris tanpa celah. Cron tetap ada sebagai cadangan. Tombol Run workflow dan upload file tetap mengambil alih lalu menyambung rantai lagi.
+PASANG (iPhone): buka .github/workflows/crt-notify.yml > ikon pensil > hapus semua isi > tempel seluruh isi crt-notify.yml.txt dari zip v21 > Commit. Upload kode di v21 tidak wajib kecuali Anda ingin nomor versi di halaman (index.html dan crt_engine.js harus diunggah bersamaan).
+CEK: tab Actions harus selalu ada satu run "in progress"; baris pertama log berbunyi "pemicu: workflow_dispatch ... mode loop 50 menit". Di akhir log run terlihat langkah "Sambung run berikutnya" hijau. Bila langkah itu merah/menulis "Resource not accessible by integration": Settings > Actions > General > Workflow permissions > pilih "Read and write permissions" > Save.
+Mematikan rantai: variabel LOOP_MIN = 0. BELUM DIUJI di GitHub (hanya di sini: YAML valid dan 35 tes lulus); lihat log run pertama setelah dipasang.
+CATATAN: sinyal yang sudah lewat (mis. 20:30-21:00) tidak dikirim ulang; hanya sinyal baru.
 
 PERUBAHAN v20 (5 Des 2026): PAIR BARU BTCUSD (Bitcoin), tombol ketiga di halaman web dan 4 target notifikasi baru.
 - Halaman web: tombol XAUUSD | NAS100 | BTCUSD. Candle BTCUSD dari MT5 lewat aplikasi sinyal (kunci "BTCUSD").

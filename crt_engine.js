@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v20";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v21";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "cancel" }; // sama dengan input bawaan Pine
 
