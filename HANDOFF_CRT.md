@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v16, 5 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v18, 5 Des 2026)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -71,3 +71,9 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 ## v16 (5 Des 2026): pair NAS100
 - index.html: pilihan pair (XAUUSD/NAS100), nama simbol MT5 lewat ?nas=. crt_engine.js: YAHOO_SYM NAS100 = [NQ=F] saja; TD_SYM tanpa NAS100; opts.mt5Map; TD_SYMBOL hanya untuk XAUUSD. crt_notify.mjs: TARGETS bawaan 8 target, env MT5_MAP. Workflow: tambah baris MT5_MAP. 30 tes.
 - Belum diverifikasi: apakah sinyal-xauusd.vercel.app/EA mengirim candle NAS100 dan apa nama simbol broker. Belum ada backtest NAS100 (butuh data M5 NAS100 dari MT5).
+
+## v17 (5 Des 2026)
+- Temuan dari layar pengguna: sinyal-xauusd.vercel.app membalas "Instrumen atau timeframe tidak dikenal" untuk NAS100 -> aplikasi Vercel (kode tidak ada di zip) perlu diubah agar menerima NAS100, dan EA harus mengirim candlenya. Bug index.html: kartu/chart pair sebelumnya tetap tampil saat muat gagal; sudah diperbaiki.
+
+## v18 (5 Des 2026)
+- SinyalMT5.mq5 (dari pengguna) mengirim dua instrumen dengan kunci "XAUUSD" dan "NASDAQ" ke POST /api/mt5; broker symbol diatur di input EA (SimbolXAU, SimbolNAS). Maka permintaan baca harus symbol=NASDAQ: MT5_KEY di crt_engine.js memetakan NAS100 -> NASDAQ. Belum diverifikasi: /api/candles?symbol=NASDAQ di Vercel (kode Vercel tidak ada di zip). Catatan v16 tentang MT5_MAP/?nas= untuk nama broker keliru.

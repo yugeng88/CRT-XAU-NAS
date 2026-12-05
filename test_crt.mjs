@@ -298,7 +298,7 @@ test("workflow: jadwal tidak di :00/:15/:30/:45, loop untuk run terjadwal, uploa
 });
 
 // ---- v16: pair NAS100
-test("NAS100: MT5 memakai nama broker dari mt5Map; MT5 gagal -> Yahoo NQ=F (^NDX tidak dipakai), Twelve Data tidak disentuh", async () => {
+test("NAS100: MT5 memakai kunci NASDAQ (bisa ditimpa mt5Map); MT5 gagal -> Yahoo NQ=F (^NDX tidak dipakai), Twelve Data tidak disentuh", async () => {
   const realFetch = globalThis.fetch, now = Date.now(), urls = [];
   try {
     globalThis.fetch = async (u) => {
@@ -308,18 +308,18 @@ test("NAS100: MT5 memakai nama broker dari mt5Map; MT5 gagal -> Yahoo NQ=F (^NDX
     };
     const r = await loadPair("http://mt5.test", "NAS100", "15", 0, true, { tdKey: "K", tdSym: "XAU/USD", mt5Map: { NAS100: "USTEC" } });
     assert.match(r.b.name, /NQ=F/); assert.match(r.h.name, /NQ=F/);
-    assert.ok(urls.some((u) => u.includes("symbol=USTEC&")), "nama simbol broker dipakai");
+    assert.ok(urls.some((u) => u.includes("symbol=USTEC&")), "mt5Map menimpa kunci bawaan");
     assert.ok(urls.every((u) => !u.includes("twelvedata")), "Twelve Data tidak dipakai untuk NAS100 (TD_SYMBOL hanya untuk emas)");
     assert.ok(urls.every((u) => !u.includes("%5ENDX") && !u.includes("^NDX")));
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("NAS100: tanpa mt5Map nama simbol tetap NAS100; XAUUSD tidak terpengaruh", async () => {
+test("NAS100: tanpa mt5Map kunci ke aplikasi = NASDAQ (sesuai EA SinyalMT5); XAUUSD tetap XAUUSD", async () => {
   const realFetch = globalThis.fetch, urls = [];
   try {
     globalThis.fetch = async (u) => { urls.push(String(u)); return { ok: false, status: 404, json: async () => ({ error: "Belum ada data MT5" }) }; };
     await assert.rejects(loadPair("http://mt5.test", "NAS100", "15", 0, false, { mt5Map: { XAUUSD: "GOLD" } }), /Belum ada data MT5/);
-    assert.ok(urls.some((u) => u.includes("symbol=NAS100&")));
+    assert.ok(urls.some((u) => u.includes("symbol=NASDAQ&")) && urls.every((u) => !u.includes("symbol=NAS100&")));
     urls.length = 0;
     await assert.rejects(loadPair("http://mt5.test", "XAUUSD", "15", 0, false, { mt5Map: { XAUUSD: "GOLD" } }), /Belum ada data MT5/);
     assert.ok(urls.some((u) => u.includes("symbol=GOLD&")));
@@ -331,4 +331,5 @@ test("NAS100: target bawaan notifier, MT5_MAP di workflow, pilihan pair di halam
   assert.match(rd("crt_notify.mjs"), /NAS100:5,NAS100:15,NAS100:30,NAS100:60/);
   assert.match(rd("crt-notify.yml.txt"), /MT5_MAP: \$\{\{ vars\.MT5_MAP \}\}/);
   assert.match(rd("index.html"), /id="syms"/);
+  assert.match(rd("index.html"), /"NASDAQ"/);
 });

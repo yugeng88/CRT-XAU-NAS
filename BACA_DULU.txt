@@ -1,10 +1,16 @@
-CRT SNIPER v16 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v18 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v18 (5 Des 2026): KUNCI NASDAQ. Dari kode EA SinyalMT5.mq5: EA sudah mengirim Nasdaq ke aplikasi dengan nama instrumen "NASDAQ" (bukan "NAS100"), makanya aplikasi menjawab "Instrumen atau timeframe tidak dikenal" untuk NAS100. Sekarang halaman web dan notifier meminta symbol=NASDAQ. Tombol di halaman tetap tertulis NAS100. KOREKSI v16: nama simbol broker (NAS100/USTEC/...) TIDAK diatur di halaman atau MT5_MAP, melainkan di input EA "SimbolNAS" (salin persis dari Market Watch). MT5_MAP dan ?nas= tidak perlu diisi. Berubah: index.html, crt_engine.js, crt_notify.mjs (komentar), test_crt.mjs (30 tes). Unggah index.html dan crt_engine.js bersamaan.
+SYARAT di MT5: EA SinyalMT5 terpasang, input Kunci = CRON_SECRET, SimbolNAS terisi dan ada di Market Watch, Allow WebRequest ke sinyal-xauusd.vercel.app. EA mengirim data hanya saat ada candle M1 baru, jadi pasar NAS100 harus buka.
+
+PERUBAHAN v17 (5 Des 2026): bila data gagal dimuat, halaman tidak lagi menampilkan sisa kartu/chart pair atau TF sebelumnya (kasus nyata: NAS100 gagal, tetapi kartu "SELL selesai" milik XAUUSD masih terlihat). Berubah: index.html, crt_engine.js (nomor versi). WAJIB unggah keduanya bersamaan.
+TEMUAN: aplikasi sinyal-xauusd.vercel.app menjawab "Instrumen atau timeframe tidak dikenal" untuk NAS100, artinya aplikasi itu (dan/atau EA) belum melayani NAS100. Halaman web NAS100 baru bisa jalan setelah aplikasi itu diubah; notifikasi ntfy NAS100 tetap jalan lewat Yahoo NQ=F.
 
 PERUBAHAN v16 (5 Des 2026): PAIR BARU NAS100 (Nasdaq 100)
 - Halaman web: ada dua tombol pair di atas (XAUUSD | NAS100), pilihan diingat di perangkat. Timeframe M5/M15/M30/H1 sama.
 - Notifier: target bawaan sekarang XAUUSD dan NAS100 (8 target). Judul notifikasi memuat nama pair: "CRT NAS100 M15 ...". Bila Anda pernah mengisi variabel TARGETS, HAPUS atau isi: XAUUSD:5,XAUUSD:15,XAUUSD:30,XAUUSD:60,NAS100:5,NAS100:15,NAS100:30,NAS100:60
-- NAMA SIMBOL DI MT5: tiap broker beda (NAS100, USTEC, US100, ...). Notifier: buat Variable MT5_MAP = {"NAS100":"USTEC"} (ganti sesuai broker). Halaman web: tambahkan ?nas=USTEC di alamat. Tanpa ini dipakai nama NAS100.
+- (Dikoreksi di v18: nama simbol broker diatur di EA, bukan di sini.)
 - SYARAT DATA MT5: aplikasi sinyal-xauusd.vercel.app dan EA di VPS harus ikut mengirim candle NAS100 (chart NAS100 dibuka di MT5 dan EA dipasang di sana). Saya tidak bisa memeriksa aplikasi itu; bila belum, log menulis "Belum ada data MT5" untuk NAS100.
 - Cadangan NAS100: hanya Yahoo NQ=F (futures Nasdaq-100) di notifier; harga bisa beda dari CFD broker, jadi angka entry/SL/TP tidak bisa langsung dipakai di MT5. ^NDX sengaja tidak dipakai (bar jam mulai :30 dan hanya jam bursa, sehingga range H1 meleset). Twelve Data TIDAK dipakai untuk NAS100 (indeks tidak ada di paket gratis), jadi jatah 700/hari tidak bertambah. Halaman web untuk NAS100 hanya MT5.
 - Belum ada backtest NAS100 (data seed hanya XAUUSD) dan spread bawaan backtest 0,3 hanya cocok untuk emas; untuk NAS100 pakai sekitar 1-2 poin. Jangan percaya sinyalnya sebelum diuji.

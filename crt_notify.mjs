@@ -9,7 +9,7 @@
 //   MT5_URL        bawaan https://sinyal-xauusd.vercel.app
 //   MT5_OFF        selisih jam server MT5 terhadap UTC (bawaan 0, sama seperti aplikasi sebelumnya)
 //   TARGETS        bawaan XAUUSD:5,15,30,60 dan NAS100:5,15,30,60   (format SIMBOL:menit)
-//   MT5_MAP        nama simbol di broker, JSON, mis. {"NAS100":"USTEC"} (bawaan: nama sama)
+//   MT5_MAP        (jarang perlu) menimpa nama instrumen di aplikasi sinyal, JSON; bawaan: NAS100 -> NASDAQ (kunci yang dikirim EA)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
 //   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
 //   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.

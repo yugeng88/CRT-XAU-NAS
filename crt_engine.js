@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v16";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v18";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "cancel" }; // sama dengan input bawaan Pine
 
@@ -143,7 +143,9 @@ export async function loadYahoo(ys, T) {
 // ---------------------------------------------------------------- data cadangan utama: Twelve Data (spot XAU/USD, butuh kunci API gratis)
 // Urutan cadangan: MT5 -> Twelve Data (bila TWELVE_KEY ada) -> Yahoo. Batas gratis 800 kredit/hari, jadi ada penghitung jatah harian + cache H1 per run.
 export const TD_SYM = { XAUUSD: "XAU/USD" };   // NAS100 sengaja tidak ada: indeks tidak termasuk paket gratis Twelve Data. Isi opts.tdSyms = {NAS100:"..."} bila punya paket yang mendukung.
-// Nama simbol di MT5 berbeda per broker (NAS100, USTEC, US100, ...). opts.mt5Map = {NAS100:"USTEC"} menerjemahkan nama kita ke nama broker.
+// Nama instrumen di aplikasi sinyal (kunci yang dikirim EA SinyalMT5): emas = "XAUUSD", Nasdaq = "NASDAQ" (bukan NAS100). Nama simbol broker (NAS100/USTEC/...) diatur di input EA, bukan di sini.
+export const MT5_KEY = { NAS100: "NASDAQ" };
+// opts.mt5Map = {NAS100:"..."} menimpa kunci di atas (jarang perlu).
 const TD_IV = { 5: ["5min", 1500], 15: ["15min", 1000], 30: ["30min", 800], 60: ["1h", 500] };   // [interval, jumlah candle]
 export function parseTwelve(j, T, now = Date.now()) {
   if (!j || j.status === "error" || !Array.isArray(j.values)) throw new Error("Twelve Data: " + ((j && j.message) || "tidak ada hasil"));
@@ -176,7 +178,7 @@ export async function loadTwelve(tdSym, T, key) {
 // MT5 dulu; bila gagal dan cadangan tidak dimatikan: Twelve Data (bila ada kunci), lalu tiap simbol Yahoo. TF dan H1 selalu dari SATU sumber yang sama.
 // opts: { tdKey, tdSym, budget:{use():bool, n, max}, cache:Map, tdState:{last:{},h1:null} (disimpan di state.json), now }  (semuanya opsional)
 export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
-  const ms = (opts.mt5Map && opts.mt5Map[sym]) || sym;
+  const ms = (opts.mt5Map && opts.mt5Map[sym]) || MT5_KEY[sym] || sym;
   try { return { b: await loadMt5(base, ms, T, offH), h: await loadMt5(base, ms, "60", offH), note: null }; }
   catch (e) {
     if (!backup) throw e;
