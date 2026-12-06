@@ -284,7 +284,7 @@ test("describeLast menjelaskan status sinyal terakhir (kenapa ada / tidak ada no
 });
 
 test("workflow: jadwal tidak di :00/:15/:30/:45, loop untuk run terjadwal, upload mengambil alih", () => {
-  const y = fs.readFileSync(new URL("./crt-notify.yml.txt", import.meta.url), "utf8");
+  const y = fs.readFileSync(new URL("./crt-notify.yml", import.meta.url), "utf8");
   const cron = y.match(/cron:\s*"([^"]+)"/)[1].split(" ")[0];
   const mins = new Set();
   const m = cron.match(/^(\d+)-(\d+)\/(\d+)$/);
@@ -329,7 +329,7 @@ test("NAS100: tanpa mt5Map kunci ke aplikasi = NASDAQ (sesuai EA SinyalMT5); XAU
 test("NAS100: target bawaan notifier, MT5_MAP di workflow, pilihan pair di halaman web", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /NAS100:5,NAS100:15,NAS100:30,NAS100:60/);
-  assert.match(rd("crt-notify.yml.txt"), /MT5_MAP: \$\{\{ vars\.MT5_MAP \}\}/);
+  assert.match(rd("crt-notify.yml"), /MT5_MAP: \$\{\{ vars\.MT5_MAP \}\}/);
   assert.match(rd("index.html"), /id="syms"/);
   assert.match(rd("index.html"), /"NASDAQ"/);
 });
@@ -380,7 +380,7 @@ test("collect: sinyal telat ditandai (late), sinyal tepat waktu tidak", () => {
 
 // ---- v21: rantai run menyambung dirinya sendiri (tidak lagi bergantung pada jadwal cron GitHub)
 test("workflow v21: run menyambung run berikutnya lewat workflow_dispatch loop=true", () => {
-  const y = fs.readFileSync(new URL("./crt-notify.yml.txt", import.meta.url), "utf8");
+  const y = fs.readFileSync(new URL("./crt-notify.yml", import.meta.url), "utf8");
   assert.match(y, /workflow_dispatch:[^\n]*\n\s+inputs:\s*\n\s+loop:/);                    // input loop
   assert.match(y, /actions:\s*write/);                                                      // izin memicu workflow
   assert.match(y, /gh workflow run crt-notify\.yml[^\n]*-f loop=true/);
@@ -393,4 +393,22 @@ test("workflow v21: run menyambung run berikutnya lewat workflow_dispatch loop=t
   assert.equal(ev("workflow_dispatch", "false"), true); assert.equal(ev("workflow_dispatch", "true"), false);
   // langkah menyambung berada SETELAH langkah simpan penanda
   assert.ok(y.indexOf("Simpan penanda") < y.indexOf("Sambung run berikutnya"));
+});
+
+// ---- v21 rev2: file workflow tidak boleh rusak saat ditempel/diunggah (kasus nyata: baris LOOP_MIN terpotong, "expression is not closed")
+test("workflow rev2: setiap ${{ ditutup }} di baris yang sama, tanpa CRLF, tanpa karakter non-ASCII", () => {
+  const y = fs.readFileSync(new URL("./crt-notify.yml", import.meta.url), "utf8");
+  assert.ok(!y.includes("\r"), "tidak boleh ada CRLF");
+  assert.ok(!/[^\x00-\x7F]/.test(y), "tidak boleh ada karakter non-ASCII");
+  y.split("\n").forEach((l, i) => assert.equal(l.split("${{").length, l.split("}}").length, `baris ${i + 1}: \${{ dan }} tidak berpasangan`));
+  const loop = y.split("\n").find((l) => /^\s+LOOP_MIN:/.test(l));
+  assert.ok(loop.trimEnd().endsWith("}}"), "baris LOOP_MIN harus berakhir dengan }}");
+});
+test("workflow rev2: LOOP_LAG_S dan LOOP_RETRY_S diteruskan ke notifier; variabel kosong = bawaan kode", () => {
+  const y = fs.readFileSync(new URL("./crt-notify.yml", import.meta.url), "utf8");
+  assert.match(y, /LOOP_LAG_S: \$\{\{ vars\.LOOP_LAG_S \}\}/);
+  assert.match(y, /LOOP_RETRY_S: \$\{\{ vars\.LOOP_RETRY_S \}\}/);
+  const n = fs.readFileSync(new URL("./crt_notify.mjs", import.meta.url), "utf8");
+  assert.match(n, /process\.env\.LOOP_LAG_S \|\| 40/);     // string kosong -> 40 detik
+  assert.match(n, /process\.env\.LOOP_RETRY_S \|\| 40/);
 });

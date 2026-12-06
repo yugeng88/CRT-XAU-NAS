@@ -1,6 +1,25 @@
 CRT SNIPER v21 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
 
+PERUBAHAN v21 rev2 (6 Des 2026 malam): HANYA workflow + tes. Kode lain TIDAK berubah (VERSION tetap v21), jadi TIDAK perlu unggah crt_engine.js, crt_notify.mjs, atau index.html.
+- File workflow sekarang bernama crt-notify.yml (dulu crt-notify.yml.txt; nama .txt di catatan lama = file ini).
+- Isi: sama dengan yang terbukti jalan (run #30 menyambung ke #31), ditambah 2 baris opsional LOOP_LAG_S dan LOOP_RETRY_S (jeda pemeriksaan setelah candle tutup; bawaan 40 dtk bila variabel tidak dibuat).
+- test_crt.mjs: 37 tes (2 baru menjaga agar file workflow tidak rusak/terpotong). Mengunggahnya tidak wajib.
+CARA PASANG (iPhone, paling mudah, jangan tempel isi file):
+ 1) Buka zip ini di app Files.
+ 2) Buka link ini (halaman upload langsung ke folder workflow): https://github.com/yugeng88/CRT-XAU-NAS/upload/main/.github/workflows
+    Tulisan di atas kotak upload harus: CRT-XAU-NAS / .github / workflows /
+ 3) Ketuk "choose your files" > pilih crt-notify.yml > Commit changes. File lama tertimpa.
+ 4) Cek tab Actions: run baru berjudul "CRT Notifier" (bukan nama file) dan tanpa silang merah.
+JANGAN tempel (copy-paste) isi file di editor GitHub: baris LOOP_MIN (119 karakter) pernah terpotong -> "Invalid workflow file ... Line 58, Col 21: The expression is not closed", dan rantai notifikasi mati. Selalu unggah sebagai file.
+VARIABEL REPO (Settings > Secrets and variables > Actions > Variables):
+ - LOOP_MIN = 50  WAJIB. Terbukti: tanpa variabel ini langkah "Sambung run berikutnya" DILEWATI (run #28, #29); setelah dibuat, run #30 menyambung ke #31.
+ - TARGETS = 12 target (XAUUSD, NAS100, BTCUSD masing-masing 5,15,30,60).
+ - LOOP_LAG_S = 15 dan LOOP_RETRY_S = 15  OPSIONAL (mempercepat notifikasi sekitar 25 detik; belum diuji di GitHub).
+Sinyal tidak bisa dikirim sebelum candle tutup (entry = harga tutup candle sinyal). Notifikasi normal masuk 40-60 detik setelah candle tutup.
+CEK RANTAI: tab Actions selalu ada satu run "in progress" dari github-actions[bot] (workflow_dispatch); log baris pertama "mode loop 50 menit"; ada baris "--- periksa HH:MM:SS" tiap candle tutup.
+
+
 PERUBAHAN v21 (6 Des 2026): NOTIFIKASI TIDAK LAGI PUTUS KARENA JADWAL CRON GITHUB.
 Kasus nyata: run loop terakhir berakhir 18:26 WIB (Sabtu) dan tidak ada run lanjutan; sinyal BTCUSD 20:30-21:00 WIB tampil di halaman web tetapi tidak ada notifikasi. Log juga menunjukkan celah sebelumnya (sinyal M5 16:05 tidak terkirim karena run baru mulai 17:36). Penyebab: rantai run hanya bergantung pada cron GitHub, yang sering telat atau jatuh.
 Perbaikan (HANYA crt-notify.yml.txt): di akhir tiap run, langkah baru "Sambung run berikutnya" memicu run berikutnya sendiri (gh workflow run ... -f loop=true). Run baru antre di belakang run yang sedang selesai, jadi nyaris tanpa celah. Cron tetap ada sebagai cadangan. Tombol Run workflow dan upload file tetap mengambil alih lalu menyambung rantai lagi.

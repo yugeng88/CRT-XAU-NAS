@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v21, 6 Des 2026)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v21, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -56,11 +56,22 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - Pengguna melapor aplikasi tidak mengeluarkan sinyal/notifikasi. Halaman web (v20) menampilkan sinyal BTCUSD 20:30-21:00 WIB (Sabtu) dengan TP1 tercapai, tetapi ntfy terakhir menerima BTCUSD M5 LONG @44,082.40 (= sinyal 18:15 WIB).
 - Log run Actions (mulai 17:36 WIB, 49m33s, sukses): notifier bekerja (sinyal 18:15 terkirim), tetapi run itu run terakhir; tidak ada run lanjutan setelah 18:26. Sinyal M5 16:05 dan M15 15:30 tidak terkirim karena run baru mulai 17:36. Akar masalah: rantai run bergantung pada cron GitHub.
 - Emas dan NAS100 tutup di akhir pekan (data MT5 H1 berhenti 05:00 WIB Sabtu); BTCUSD buka 24/7. Selama trade aktif di satu TF, mesin tidak memberi sinyal baru di TF itu (aturan Pine).
-- v21: run menyambung dirinya sendiri lewat workflow_dispatch (hanya crt-notify.yml.txt berubah, plus nomor versi). Belum diuji di GitHub.
+- v21: run menyambung dirinya sendiri lewat workflow_dispatch (hanya workflow berubah, plus nomor versi; file ini kini bernama crt-notify.yml, dulu crt-notify.yml.txt). Belum diuji di GitHub.
 - Topic ntfy terlihat di screenshot dan mirip contoh di percakapan: disarankan diganti dengan yang acak (ubah secret CRT_NTFY_TOPIC dan subscribe ulang).
 
+## Update 6 Des 2026 malam (v21 rev2)
+- Pertanyaan pengguna: kenapa sinyal BTCUSD M15/M30/H1 tidak keluar. Temuan dari log Actions: data BTC dari MT5 normal (BTCUSD.c, 999 candle, candle terakhir tutup tepat waktu); TIDAK ada bug khusus BTC di mesin. Sinyal terakhir: M15 BUY 5 Des 20:45, M30 BUY 5 Des 21:00, H1 SELL 4 Des 01:00; setelah itu mesin tidak menemukan sinyal baru di TF itu. M5 BUY 22:20 (6 Des) tidak terkirim karena umurnya 34-36 mnt (batas 20) saat loop belum hidup.
+- Frekuensi sinyal (data emas MT5, mode cancel, 515 hari): M5 3,87/hari, M15 1,67, M30 0,87, H1 0,37; jeda antar sinyal median 3 / 7,5 / 15 / 37 jam (p90 10,5 / 36 / 69 / 134 jam); trade terbuka median 1 / 2,5 / 4,5 / 8 jam (p90 6,4 / 18,8 / 41 / 66 jam). Jadi sepi berhari-hari di H1 itu wajar. Angka ini dari emas, bukan BTC.
+- Notifikasi hilang total karena rantai run putus: Actions hanya berjalan sekitar 50 menit per hari (run #26 07:46, #27 15:17, keduanya Scheduled). Langkah "Sambung run berikutnya" DILEWATI selama variabel repo LOOP_MIN tidak ada (run #28, #29). Setelah pengguna membuat LOOP_MIN=50, run #30 menyambung ke #31 (dibuat github-actions[bot]); log memuat "--- periksa 22:55:40". Dugaan penyebab skip: GitHub membandingkan variabel yang tidak ada dengan '0' sebagai angka; belum dibuktikan, tetapi perilakunya terbukti dari log.
+- Insiden: workflow ditempel (copy-paste) dari chat; baris LOOP_MIN terpotong -> run #32 gagal "Invalid workflow file ... Line 58, Col 21: expression is not closed". Solusi: unggah file lewat https://github.com/yugeng88/CRT-XAU-NAS/upload/main/.github/workflows (bukan tempel). Dua tes baru mencegah kasus ini.
+- Rev2 isi: crt-notify.yml (+LOOP_LAG_S, LOOP_RETRY_S) dan test_crt.mjs (37 tes). Status pemasangan rev2 BELUM dikonfirmasi pengguna; versi tanpa dua baris itu terbukti jalan.
+- Jeda notifikasi: bawaan 40 dtk setelah candle tutup (data EA perlu terbit). LOOP_LAG_S=15 dan LOOP_RETRY_S=15 opsional, hemat sekitar 25 dtk, belum diuji; kode punya mekanisme belajar jeda otomatis bila data terbit lebih lambat.
+- Akhir pekan: MT5 emas dan NAS100 belum mengirim data ("Belum ada data MT5"); emas memakai cadangan Twelve Data (candle emas tercatat sampai 22:55 pada Sabtu/Minggu: dicurigai, jangan dipercaya); NAS100 4 gagal muat. Cek ulang Senin; bila masih "Belum ada data MT5" saat pasar buka, periksa EA SinyalMT5 di VPS.
+- Repo CRT-XAU-NAS bersifat publik (menit Actions gratis). Halaman web: yugeng88.github.io. Pengguna hanya memakai iPhone: kirim perubahan sebagai zip/file siap unggah, jangan meminta menempel kode panjang.
+
 ## Langkah berikutnya (urut)
-1. Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.
+0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.
+1. (lama) Unggah crt_engine.js dan test_crt.mjs v4 ke repo (timpa), lalu Run workflow dan baca log: apakah Yahoo sekarang memberi data.
 2. Hidupkan dan cek EA di VPS (MT5 terbuka, Algo Trading hijau, Allow WebRequest ke sinyal-xauusd.vercel.app).
 3. Matikan notifikasi ICT lama bila masih ada.
 4. Forward-test di demo minimal 4 minggu, fokus M30 dan H1; catat hasil.
