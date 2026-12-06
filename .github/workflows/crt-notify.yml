@@ -55,4 +55,16 @@ jobs:
           LOOP_RETRY_S: ${{ vars.LOOP_RETRY_S }}
           # Run terjadwal hidup ~50 menit dan memeriksa tepat setelah tiap candle tutup; run manual/upload cukup satu kali periksa.
           # Isi variabel LOOP_MIN=0 untuk mematikan mode loop (kembali ke satu kali periksa per run).
-          LOOP_MIN: ${{ (github.event_name
+          LOOP_MIN: ${{ (github.event_name == 'schedule' || inputs.loop == 'true') && (vars.LOOP_MIN || '50') || '0' }}
+      - name: Simpan penanda
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: crt-state-${{ github.run_id }}
+      - name: Sambung run berikutnya (tidak bergantung pada jadwal cron GitHub)
+        if: always() && !cancelled() && vars.LOOP_MIN != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run crt-notify.yml --ref ${{ github.ref_name }} -f loop=true || echo "Gagal menyambung run berikutnya; jadwal cron tetap menjadi cadangan"
