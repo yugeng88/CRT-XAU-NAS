@@ -1,9 +1,14 @@
 name: CRT Notifier
 on:
   schedule:
-    - cron: "4-59/10 * * * *"
-  workflow_dispatch: {}
-  push:
+    - cron: "4-59/10 * * * *"    # menit 04, 14, 24, ... (sengaja TIDAK di :00/:15/:30/:45 karena GitHub paling sibuk di sana)
+  workflow_dispatch:             # tombol "Run workflow" untuk tes manual (satu kali periksa); loop=true dipakai run yang menyambung dirinya sendiri
+    inputs:
+      loop:
+        description: "true = mode loop sekitar 50 menit (diisi otomatis oleh run sebelumnya, biarkan false bila menekan manual)"
+        required: false
+        default: "false"
+  push:                          # otomatis jalan setiap kali Anda upload/ubah file kode atau workflow
     branches: [main]
     paths:
       - "*.js"
@@ -12,9 +17,10 @@ on:
       - ".github/workflows/**"
 concurrency:
   group: crt-notify
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  cancel-in-progress: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.loop != 'true') }}   # upload/tombol manual langsung mengambil alih; jadwal dan run yang menyambung diri antre menunggu
 permissions:
   contents: read
+  actions: write                 # v21: agar run ini bisa memicu run berikutnya
 jobs:
   notify:
     runs-on: ubuntu-latest
@@ -24,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Pulihkan penanda sudah dikirim
+      - name: Pulihkan penanda "sudah dikirim"
         uses: actions/cache/restore@v4
         with:
           path: state.json
@@ -38,16 +44,25 @@ jobs:
           NTFY_SERVER: ${{ vars.NTFY_SERVER }}
           MT5_URL: ${{ vars.MT5_URL }}
           MT5_OFF: ${{ vars.MT5_OFF }}
+          MT5_MAP: ${{ vars.MT5_MAP }}
           TARGETS: ${{ vars.TARGETS }}
           CRT_CFG: ${{ vars.CRT_CFG }}
           BACKUP: ${{ vars.BACKUP }}
           TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
           TD_BUDGET: ${{ vars.TD_BUDGET }}
           TD_SYMBOL: ${{ vars.TD_SYMBOL }}
-          LOOP_MIN: ${{ github.event_name == 'schedule' && (vars.LOOP_MIN || '50') || '0' }}
+          # Run terjadwal hidup ~50 menit dan memeriksa tepat setelah tiap candle tutup; run manual/upload cukup satu kali periksa.
+          # Isi variabel LOOP_MIN=0 untuk mematikan mode loop (kembali ke satu kali periksa per run).
+          LOOP_MIN: ${{ (github.event_name == 'schedule' || inputs.loop == 'true') && (vars.LOOP_MIN || '50') || '0' }}
       - name: Simpan penanda
         if: always()
         uses: actions/cache/save@v4
         with:
           path: state.json
           key: crt-state-${{ github.run_id }}
+      - name: Sambung run berikutnya (tidak bergantung pada jadwal cron GitHub)
+        if: always() && !cancelled() && vars.LOOP_MIN != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run crt-notify.yml --ref ${{ github.ref_name }} -f loop=true || echo "Gagal menyambung run berikutnya; jadwal cron tetap menjadi cadangan"
