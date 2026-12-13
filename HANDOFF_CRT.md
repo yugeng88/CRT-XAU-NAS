@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v25, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v26, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -81,6 +81,10 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - v25: aturan bawaan "pine" (persis indikator). Sinyal dengan SL terlewati tetap keluar tetapi bertanda bad: notifikasi diberi peringatan, kartu halaman diberi satu kalimat peringatan. "tv" dan "cancel" tetap tersedia lewat ?mode= atau CRT_MODE.
 - Belum diuji pada data BTC pengguna; cara cek: cocokkan 3 sinyal terakhir Vela dengan halaman.
 - EA BE_Otomatis tidak diubah; folder EA zip v22 sesi lain tidak ada di zip ini.
+
+## Update 14 Des 2026 (v26)
+- Pengguna minta: ketuk notifikasi CRT langsung masuk ke aplikasinya seperti notifikasi aplikasi sinyal XAUUSD (yang memakai tautan klik ntfy). v26: tiap notifikasi membawa `click` = halaman GitHub Pages repo + ?s=<pair>&tf=<menit>; halaman membaca s dan tf. Mesin sinyal v25 tidak diubah. Tampilan tidak berubah.
+- Tautan diturunkan otomatis dari GITHUB_REPOSITORY (workflow tidak perlu diubah); PAGE_URL opsional.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.

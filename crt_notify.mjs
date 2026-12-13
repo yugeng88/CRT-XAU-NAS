@@ -11,6 +11,7 @@
 //   TARGETS        bawaan XAUUSD, NAS100, dan BTCUSD masing-masing 5,15,30,60   (format SIMBOL:menit)
 //   MT5_MAP        (jarang perlu) menimpa nama instrumen di aplikasi sinyal, JSON; bawaan: NAS100 -> NASDAQ (kunci yang dikirim EA)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
+//   PAGE_URL       (opsional) alamat halaman yang dibuka saat notifikasi diketuk. Bawaan: otomatis dari repo (https://<akun>.github.io/<repo>/).
 //   CRT_MODE       aturan sinyal: pine (bawaan, sama persis dengan indikator TradingView/Vela) | tv (tanpa sinyal yang SL-nya sudah terlewati) | cancel (lebih ketat) | extreme. Menimpa "mode" di CRT_CFG.
 //   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
 //   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.
@@ -33,9 +34,17 @@ export { runCrt };
 const fmt = (v, d = 2) => (v == null || isNaN(v) ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const sideOf = (d) => (d === 1 ? "LONG" : "SHORT");
 
+// Tautan yang dibuka saat notifikasi diketuk: halaman CRT (GitHub Pages repo ini), langsung ke pair dan timeframe sinyal. PAGE_URL (opsional) menimpa tautan otomatis.
+export function pageLink(sym, T) {
+  let base = (process.env.PAGE_URL || "").trim();
+  if (!base) { const [o, r] = (process.env.GITHUB_REPOSITORY || "").split("/"); if (o && r) base = `https://${o.toLowerCase()}.github.io/${r}/`; }
+  if (!base) return "";
+  return base + (base.includes("?") ? "&" : "?") + `s=${encodeURIComponent(sym)}&tf=${+T}`;
+}
 export function buildMessage(sym, T, e, src = "") {
   const tf = tfName[T] || "M" + T, side = sideOf(e.dir);
   const m = _build(sym, T, e, tf, side);
+  const click = pageLink(sym, T); if (click) m.click = click;
   if (src && /CADANGAN/.test(src)) m.body += "\nSumber: " + src;
   return m;
 }
@@ -100,7 +109,7 @@ export function nextWake(now, tgts, o = {}) {
 }
 
 // ---------------------------------------------------------------- kirim
-async function sendNtfy({ title, body, priority, tags }) {
+export async function sendNtfy({ title, body, priority, tags, click }) {
   const topic = process.env.CRT_NTFY_TOPIC;
   const server = (process.env.NTFY_SERVER || "https://ntfy.sh").replace(/\/+$/, "");
   if (process.env.DRY_RUN === "1") { console.log(`[DRY] ${title}\n${body}\n`); return { ok: true }; }
@@ -108,7 +117,7 @@ async function sendNtfy({ title, body, priority, tags }) {
   if (process.env.NTFY_TOKEN) headers.Authorization = "Bearer " + process.env.NTFY_TOKEN;
   for (let i = 0; i < 2; i++) {
     try {
-      const r = await fetch(server, { method: "POST", headers, body: JSON.stringify({ topic, title, message: body, priority, tags }) });
+      const r = await fetch(server, { method: "POST", headers, body: JSON.stringify({ topic, title, message: body, priority, tags, ...(click ? { click } : {}) }) });
       if (r.ok) return { ok: true };
       const txt = (await r.text().catch(() => "")).slice(0, 120);
       if (r.status === 429 || r.status < 500) return { ok: false, error: `HTTP ${r.status} ${txt}` };

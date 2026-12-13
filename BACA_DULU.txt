@@ -1,5 +1,12 @@
-CRT SNIPER v25 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v26 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v26 (14 Des 2026): KETUK NOTIFIKASI = LANGSUNG BUKA HALAMAN CRT (seperti notifikasi aplikasi sinyal XAUUSD).
+Setiap notifikasi (sinyal, TP, SL) kini membawa tautan klik ntfy ke halaman CRT di GitHub Pages repo ini, langsung ke pair dan timeframe sinyal itu (mis. .../CRT-XAU-NAS/?s=BTCUSD&tf=15). Halaman membaca ?s= dan ?tf= saat dibuka; tampilan tidak berubah (tidak ada tombol atau baris baru).
+Tautan dibuat otomatis dari nama repo (GITHUB_REPOSITORY), jadi workflow TIDAK perlu diubah. Untuk memakai alamat lain: variabel PAGE_URL (perlu menambah baris PAGE_URL: ${{ vars.PAGE_URL }} di workflow; biasanya tidak perlu).
+Catatan iPhone: mengetuk notifikasi membuka halaman di Safari (iOS tidak membuka halaman Pages langsung di dalam app lain). Bila notifikasi diketuk dari app ntfy dan tidak terbuka, ketuk notifikasi dari layar kunci/pusat notifikasi.
+Mesin sinyal TIDAK diubah dari v25.
+PASANG: unggah index.html dan crt_engine.js BERSAMAAN, ditambah crt_notify.mjs dan test_crt.mjs. crt-notify.yml tidak berubah.
 
 PERUBAHAN v25 (13 Des 2026): MESIN SNIPER ENTRY SAMA PERSIS DENGAN INDIKATOR PINE "CRT SNIPER ENTRY" (VELA/TRADINGVIEW). HARGA/DATA TETAP DARI BROKER MT5. TAMPILAN TIDAK BERUBAH.
 Aturan bawaan sekarang "pine" = indikator apa adanya (menggantikan "tv" v24 dan "ketat" v2-v23). Bedanya dengan v24: sinyal yang SL-nya sudah terlewati (entry sudah melewati ekstrem sweep; sekitar 13% sinyal di uji emas M15) kini tetap dikeluarkan seperti di indikator, TETAPI diberi tanda:

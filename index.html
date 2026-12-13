@@ -25,7 +25,7 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (aturan sama persis dengan indikator Pine CRT Sniper Entry di TradingView/Vela; tambahkan ?mode=tv untuk menyembunyikan sinyal yang SL-nya sudah terlewati, atau ?mode=cancel untuk aturan yang lebih ketat). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v25";
+const PAGE_VERSION = "v26";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
@@ -34,6 +34,8 @@ let SYM = "XAUUSD"; try { const q = localStorage.getItem("crtSym"); if (SYMS.som
 const mt5Sym = () => SYMS.find((x) => x[0] === SYM)[2];
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
+// Tautan dari notifikasi: ?s=BTCUSD&tf=15 membuka pair dan timeframe sinyal itu (tidak mengubah tampilan)
+{ const qs = QS.get("s"), qt = QS.get("tf"); if (SYMS.some((x) => x[0] === qs)) SYM = qs; if (["5", "15", "30", "60"].includes(qt)) T = qt; }
 const $ = (id) => document.getElementById(id);
 const f = (v) => v == null ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 const wib = (t) => new Date(t).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";

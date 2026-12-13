@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runCrt } from "./crt_engine.js";
-import { collect, buildMessage, describeLast, nextWake } from "./crt_notify.mjs";
+import { collect, buildMessage, describeLast, nextWake, pageLink, sendNtfy } from "./crt_notify.mjs";
 
 const H = 3600000, M5 = 300000, T0 = Date.UTC(2026, 10, 24, 0, 0, 0);
 const h1 = [{ t: T0, o: 100, h: 110, l: 100, c: 105 }];           // range H1 pertama: low 100, high 110
@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v25", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v26", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v25");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v25"/);
+  assert.equal(VERSION, "v26");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v26"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -477,4 +477,30 @@ test("v25: mode bawaan = pine persis indikator; sinyal dengan SL terlewati tetap
     { t: T1 + 2 * m15, o: 100.8, h: 102.5, l: 100.6, c: 102.2 },
   ], h1x, {}).events.find((e) => e.type === "signal");
   assert.ok(ok && ok.bad === false); assert.doesNotMatch(buildMessage("BTCUSD", 15, ok).body, /TERLEWATI/);
+});
+
+test("v26: ketuk notifikasi membuka halaman CRT di pair dan timeframe sinyal (tautan klik ntfy)", async () => {
+  const keep = { PAGE_URL: process.env.PAGE_URL, GR: process.env.GITHUB_REPOSITORY, T: process.env.CRT_NTFY_TOPIC, D: process.env.DRY_RUN }, realFetch = globalThis.fetch;
+  try {
+    delete process.env.PAGE_URL; process.env.GITHUB_REPOSITORY = "yugeng88/CRT-XAU-NAS";
+    assert.equal(pageLink("BTCUSD", 15), "https://yugeng88.github.io/CRT-XAU-NAS/?s=BTCUSD&tf=15");
+    assert.equal(pageLink("XAUUSD", "60"), "https://yugeng88.github.io/CRT-XAU-NAS/?s=XAUUSD&tf=60");
+    const sig = { type: "signal", dir: -1, ent: 100, sl: 105, risk: 5, tp: [95, 90, 85], R: [1, 2, 3], rangeLow: 98, rangeHigh: 104, bad: false };
+    assert.equal(buildMessage("BTCUSD", 15, sig).click, "https://yugeng88.github.io/CRT-XAU-NAS/?s=BTCUSD&tf=15");
+    assert.equal(buildMessage("NAS100", 5, { type: "hit", name: "SL", dir: -1, price: 105, ent: 100, sl: 105, lastTp: null }).click, "https://yugeng88.github.io/CRT-XAU-NAS/?s=NAS100&tf=5");
+    process.env.PAGE_URL = "https://contoh.test/app/";
+    assert.equal(pageLink("BTCUSD", 30), "https://contoh.test/app/?s=BTCUSD&tf=30");
+    delete process.env.PAGE_URL; delete process.env.GITHUB_REPOSITORY;
+    assert.equal(pageLink("BTCUSD", 15), ""); assert.equal("click" in buildMessage("BTCUSD", 15, sig), false);
+    // isi permintaan ke ntfy memuat "click"
+    process.env.GITHUB_REPOSITORY = "yugeng88/CRT-XAU-NAS"; process.env.CRT_NTFY_TOPIC = "t"; delete process.env.DRY_RUN;
+    let body; globalThis.fetch = async (_u, o) => { body = JSON.parse(o.body); return { ok: true, status: 200, text: async () => "" }; };
+    const r = await sendNtfy(buildMessage("BTCUSD", 15, sig));
+    assert.equal(r.ok, true); assert.equal(body.click, "https://yugeng88.github.io/CRT-XAU-NAS/?s=BTCUSD&tf=15"); assert.equal(body.topic, "t");
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [k, v] of [["PAGE_URL", keep.PAGE_URL], ["GITHUB_REPOSITORY", keep.GR], ["CRT_NTFY_TOPIC", keep.T], ["DRY_RUN", keep.D]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+  const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(html, /QS\.get\("s"\)/); assert.match(html, /QS\.get\("tf"\)/); assert.doesNotMatch(html, /id="modes"/);   // hanya membaca tautan, tidak menambah tombol
 });
