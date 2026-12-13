@@ -11,7 +11,7 @@
 //   TARGETS        bawaan XAUUSD, NAS100, dan BTCUSD masing-masing 5,15,30,60   (format SIMBOL:menit)
 //   MT5_MAP        (jarang perlu) menimpa nama instrumen di aplikasi sinyal, JSON; bawaan: NAS100 -> NASDAQ (kunci yang dikirim EA)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
-//   CRT_MODE       aturan sinyal: tv (bawaan, sama dengan indikator TradingView/Vela) | cancel (lebih ketat) | pine | extreme. Menimpa "mode" di CRT_CFG.
+//   CRT_MODE       aturan sinyal: pine (bawaan, sama persis dengan indikator TradingView/Vela) | tv (tanpa sinyal yang SL-nya sudah terlewati) | cancel (lebih ketat) | extreme. Menimpa "mode" di CRT_CFG.
 //   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
 //   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.
 //   TD_BUDGET      batas permintaan Twelve Data per hari UTC (bawaan 700; batas gratis 800)    TD_SYMBOL  bawaan XAU/USD
@@ -42,8 +42,9 @@ export function buildMessage(sym, T, e, src = "") {
 function _build(sym, T, e, tf, side) {
   if (e.type === "signal") {
     const tps = e.tp.map((q, i) => `TP${i + 1} ${fmt(q)} (${e.R[i]}R)`).join("\n");
-    return { title: `CRT ${sym} ${tf} · ${side} SNIPER @ ${fmt(e.ent)}`, priority: 4, tags: [e.dir === 1 ? "green_circle" : "red_circle", "dart"],
-      body: `Sweep + reclaim + konfirmasi sniper (range H1 ${fmt(e.rangeLow)} - ${fmt(e.rangeHigh)}).\nENTRY ${fmt(e.ent)} (close candle sinyal)\nSL ${fmt(e.sl)} (ekstrem sweep) | risiko ${fmt(e.risk)}\n${tps}\nBukan saran investasi.` };
+    const warn = e.bad ? "⚠ SL SUDAH TERLEWATI: harga sudah melewati ekstrem sweep, JANGAN entry. Indikator tetap menandai sinyal ini dan trade-nya langsung kena SL di candle berikutnya.\n" : "";
+    return { title: `${e.bad ? "⚠ " : ""}CRT ${sym} ${tf} · ${side} SNIPER @ ${fmt(e.ent)}`, priority: e.bad ? 3 : 4, tags: e.bad ? ["warning"] : [e.dir === 1 ? "green_circle" : "red_circle", "dart"],
+      body: `${warn}Sweep + reclaim + konfirmasi sniper (range H1 ${fmt(e.rangeLow)} - ${fmt(e.rangeHigh)}).\nENTRY ${fmt(e.ent)} (close candle sinyal)\nSL ${fmt(e.sl)} (ekstrem sweep) | risiko ${fmt(e.risk)}\n${tps}\nBukan saran investasi.` };
   }
   if (e.name === "SL") {
     const last = e.lastTp ? `${e.lastTp.name} ${fmt(e.lastTp.price)}` : "tidak ada";

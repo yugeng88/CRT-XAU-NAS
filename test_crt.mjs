@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v24", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v25", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v24");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v24"/);
+  assert.equal(VERSION, "v25");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v25"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -415,7 +415,7 @@ test("workflow rev2: LOOP_LAG_S dan LOOP_RETRY_S diteruskan ke notifier; variabe
 
 
 // ---- v23: aturan "tv" (bawaan) = indikator TradingView/Vela; sumber Coinbase untuk BTCUSD
-test("v24: mode bawaan = tv: sinyal tetap keluar setelah breakout lalu reversal (seperti TradingView); mode cancel membatalkannya", () => {
+test("v25: mode bawaan = pine: sinyal tetap keluar setelah breakout lalu reversal (seperti TradingView); mode cancel membatalkannya", () => {
   // range H1 sebelumnya: high 104, low 98.
   // bar1 = sweep high (high 105 > 104, tutup 103.5 < 104)  -> ekstrem 105
   // bar2 = breakout: high 105.5 (> ekstrem 105) dan TUTUP 104.5 di atas range, jadi BUKAN sweep baru
@@ -428,28 +428,53 @@ test("v24: mode bawaan = tv: sinyal tetap keluar setelah breakout lalu reversal 
     { t: 3600000 + 2700000, o: 103.6, h: 103.9, l: 102, c: 102.2 },
   ];
   const sg = (mode) => runCrt(bars, h1x, mode ? { mode } : {}).events.filter((e) => e.type === "signal");
-  const tv = sg();                                                       // bawaan = tv
+  const tv = sg();                                                       // bawaan = pine
   assert.equal(tv.length, 1); assert.equal(tv[0].dir, -1); assert.equal(tv[0].sl, 105); assert.ok(tv[0].sl > tv[0].ent);
   assert.equal(sg("cancel").length, 0);
   assert.equal(sg("pine").length, 1);
 });
-test("v24: tv memberi lebih banyak sinyal daripada cancel, dan tidak pernah SL di sisi salah", () => {
+test("v25: tv memberi lebih banyak sinyal daripada cancel, dan tidak pernah SL di sisi salah", () => {
   const rows = []; let px = 100, seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 4000; i++) { const o = px, c = o + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); rows.push({ t: i * 900000, o, h, l, c }); px = c; }
   const h1 = []; for (let i = 0; i < rows.length; i += 4) { const g = rows.slice(i, i + 4); h1.push({ t: g[0].t, o: g[0].o, h: Math.max(...g.map((x) => x.h)), l: Math.min(...g.map((x) => x.l)), c: g[g.length - 1].c }); }
   const n = (mode) => runCrt(rows, h1, mode ? { mode } : {}).events.filter((e) => e.type === "signal");
-  const tv = n(), cancel = n("cancel"), pine = n("pine");
+  const tv = n("tv"), cancel = n("cancel"), pine = n();
   assert.ok(tv.length >= cancel.length && tv.length > 0, `tv ${tv.length} cancel ${cancel.length}`);
   assert.ok(tv.every((e) => (e.dir === 1 ? e.sl < e.ent : e.sl > e.ent)));
   assert.ok(pine.length >= tv.length);
 });
 
-test("v24: tampilan halaman tetap seperti semula (tanpa baris tombol tambahan); data hanya dari MT5; workflow meneruskan CRT_MODE", () => {
+test("v25: tampilan halaman tetap seperti semula (tanpa baris tombol tambahan); data hanya dari MT5; workflow meneruskan CRT_MODE", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   const html = rd("index.html"), yml = rd("crt-notify.yml");
   assert.doesNotMatch(html, /id="modes"/); assert.doesNotMatch(html, /id="srcs"/); assert.doesNotMatch(html, /Coinbase/);
   assert.equal((html.match(/class="tabs"/g) || []).length, 2);                    // hanya baris pair dan baris timeframe
   assert.doesNotMatch(rd("crt_engine.js"), /api\.exchange\.coinbase/);
   assert.match(yml, /CRT_MODE: \$\{\{ vars\.CRT_MODE \}\}/); assert.match(rd("crt_notify.mjs"), /process\.env\.CRT_MODE/);
+});
+
+test("v25: mode bawaan = pine persis indikator; sinyal dengan SL terlewati tetap keluar tetapi bertanda bad; notifikasi memberi peringatan", () => {
+  // LONG: sweep low (ekstrem 98) lalu harga TURUN lagi ke 94 (tanpa reclaim), bounce menutup 96 di atas high bar sebelumnya: entry 96 < SL 98
+  const h1x = [{ t: 0, o: 103, h: 104, l: 100, c: 102 }];
+  const T1 = 3600000, m15 = 900000;
+  const bars = [
+    { t: T1, o: 101, h: 102, l: 100.5, c: 101.5 },
+    { t: T1 + m15, o: 101, h: 101.5, l: 98, c: 100.8 },          // sweep low: low 98 < 100, tutup 100.8 > 100 (ekstrem 98)
+    { t: T1 + 2 * m15, o: 95, h: 95.5, l: 94, c: 94.5 },         // turun lagi jauh di bawah ekstrem
+    { t: T1 + 3 * m15, o: 94.6, h: 96.2, l: 94.5, c: 96 },       // bullish, tutup 96 > high bar sebelumnya 95.5
+  ];
+  const sg = (mode) => runCrt(bars, h1x, mode ? { mode } : {}).events.filter((e) => e.type === "signal");
+  const d = sg();
+  assert.equal(d.length, 1); assert.equal(d[0].bad, true); assert.ok(d[0].sl > d[0].ent);
+  assert.equal(sg("pine").length, 1);
+  assert.equal(sg("tv").length, 0); assert.equal(sg("cancel").length, 0);
+  const m = buildMessage("BTCUSD", 15, d[0]);
+  assert.match(m.title, /^⚠ /); assert.match(m.body, /SL SUDAH TERLEWATI/); assert.equal(m.priority, 3);
+  const ok = runCrt([
+    { t: T1, o: 101, h: 102, l: 100.5, c: 101.5 },
+    { t: T1 + m15, o: 101, h: 101.5, l: 98, c: 100.8 },
+    { t: T1 + 2 * m15, o: 100.8, h: 102.5, l: 100.6, c: 102.2 },
+  ], h1x, {}).events.find((e) => e.type === "signal");
+  assert.ok(ok && ok.bad === false); assert.doesNotMatch(buildMessage("BTCUSD", 15, ok).body, /TERLEWATI/);
 });

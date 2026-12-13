@@ -1,10 +1,11 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v24";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v25";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
-// mode: "tv" (BAWAAN sejak v24) = aturan indikator Pine/TradingView apa adanya (sama dengan yang dijalankan Vela); hanya sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep) yang tidak dikeluarkan.
-//       "cancel" = lebih ketat (setup batal bila ekstrem sweep ditembus lagi, sinyal ~16% lebih sedikit);  "pine" = literal, termasuk sinyal dengan SL di sisi salah;  "extreme" = SL di ekstrem terjauh sejak sweep.
-const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "tv" }; // maxWait/tp sama dengan input bawaan Pine
+// mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
+//       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
+//       "tv" = sama, tetapi sinyal bertanda bad tidak dikeluarkan;  "cancel" = lebih ketat (setup batal bila ekstrem sweep ditembus lagi, ~16% sinyal lebih sedikit);  "extreme" = SL di ekstrem terjauh sejak sweep.
+const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "pine" }; // maxWait/tp sama dengan input bawaan Pine
 
 // ---------------------------------------------------------------- mesin CRT (mengikuti urutan logika Pine bar demi bar)
 // k  : candle timeframe chart (tertutup), urut naik {t,o,h,l,c}
@@ -52,7 +53,7 @@ export function runCrt(k, h1, cfg = {}) {
       const risk = Math.abs(ent - sl);
       tp = R.map((r) => ent + dir * risk * r);
       tp1Hit = false; tp2Hit = false; lastTp = null; sigKey = String(b.t);
-      events.push({ type: "signal", i, t: b.t, closeT: b.t, dir, ent, sl, risk, tp, R, rangeLow: pRng[0], rangeHigh: pRng[1], key: sigKey });
+      events.push({ type: "signal", i, t: b.t, closeT: b.t, dir, ent, sl, risk, tp, R, rangeLow: pRng[0], rangeHigh: pRng[1], key: sigKey, bad: dir === 1 ? sl >= ent : sl <= ent });
     }
 
     if (act && i > sigBar) {

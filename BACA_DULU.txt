@@ -1,5 +1,16 @@
-CRT SNIPER v24 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v25 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v25 (13 Des 2026): MESIN SNIPER ENTRY SAMA PERSIS DENGAN INDIKATOR PINE "CRT SNIPER ENTRY" (VELA/TRADINGVIEW). HARGA/DATA TETAP DARI BROKER MT5. TAMPILAN TIDAK BERUBAH.
+Aturan bawaan sekarang "pine" = indikator apa adanya (menggantikan "tv" v24 dan "ketat" v2-v23). Bedanya dengan v24: sinyal yang SL-nya sudah terlewati (entry sudah melewati ekstrem sweep; sekitar 13% sinyal di uji emas M15) kini tetap dikeluarkan seperti di indikator, TETAPI diberi tanda:
+ - Notifikasi: judul diawali "⚠", prioritas turun, isi diawali "SL SUDAH TERLEWATI ... JANGAN entry". Trade itu langsung kena SL di candle berikutnya (seperti di indikator), jadi notifikasi SL HIT menyusul.
+ - Halaman: satu kalimat peringatan di dalam kartu status (tidak ada tombol atau baris baru).
+Pilihan lain: ?mode=tv (di halaman) atau CRT_MODE=tv (notifikasi) = sembunyikan sinyal bertanda peringatan; ?mode=cancel / CRT_MODE=cancel = aturan ketat.
+Yang TIDAK berubah: tampilan halaman, data broker MT5, TP 1R/2R/3R (cocok dengan EA BE_Otomatis), EA tidak disentuh.
+Batas jujur: data broker (CFD) dan data Coinbase (dipakai Vela) bisa selisih beberapa dolar, dan riwayat candle aplikasi (sekitar 999) lebih pendek dari TradingView; indikator hanya melacak satu trade aktif, sehingga rantai trade bisa berbeda dan satu sinyal tertahan di satu tempat tetapi tidak di tempat lain. Aturan sama tidak menjamin sinyal identik di setiap candle.
+Cara cek: ambil 3 sinyal terbaru di Vela (jam dan arah), cocokkan dengan halaman aplikasi (pair, timeframe sama).
+PASANG: unggah index.html dan crt_engine.js BERSAMAAN, ditambah crt_notify.mjs dan test_crt.mjs. crt-notify.yml tidak berubah sejak v24 (unggah ulang hanya bila belum pernah memakai v24).
+Backtest emas (aturan pine, spread 0,3): M15 -0,176 R per trade, M30 -0,092 R, H1 -0,073 R (sinyal SL-terlewati ikut dihitung rugi). Aturan ketat M30 +0,141 R, H1 +0,156 R; selisih masih dalam kisaran galat. Indikator ini belum terbukti untung.
 
 PERUBAHAN v24 (13 Des 2026): MESIN SINYAL DISAMAKAN DENGAN VELA/TRADINGVIEW. TAMPILAN HALAMAN TIDAK BERUBAH. DATA TETAP DARI BROKER MT5.
 Masalah: M15 BTCUSD di Vela (indikator CRT Sniper Entry di TradingView) memberi sinyal SELL pada candle yang tutup sekitar 23:45 WIB (12 Des), aplikasi ini tidak.

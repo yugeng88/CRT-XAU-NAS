@@ -23,9 +23,9 @@ svg{width:100%;height:auto;display:block}
 <div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
 <div class="card"><b>Riwayat pada data yang dimuat</b><div id="hist" style="margin-top:6px"></div></div>
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
-<div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (aturan sama dengan indikator Pine CRT Sniper Entry di TradingView; sinyal yang SL-nya sudah terlewati tidak dikeluarkan; tambahkan ?mode=cancel di alamat untuk aturan yang lebih ketat). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
+<div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (aturan sama persis dengan indikator Pine CRT Sniper Entry di TradingView/Vela; tambahkan ?mode=tv untuk menyembunyikan sinyal yang SL-nya sudah terlewati, atau ?mode=cancel untuk aturan yang lebih ketat). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v24";
+const PAGE_VERSION = "v25";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
@@ -66,7 +66,7 @@ function show(k, h1, A) {
   }
   const pend = !trade && A.pending ? `<div class="mu">Setup ${A.pending.dir === 1 ? "BUY" : "SELL"} baru: menunggu konfirmasi (sweep terdeteksi, sisa ±${Math.max(0, A.pending.waitLeft)} bar)</div>` : "";
   const sg = last || null;
-  const dsc = !sg ? "" : `<div class="mu" style="margin-top:4px">${sg.dir === 1 ? `Sinyal BUY (LONG): beli di sekitar ${f(sg.ent)}. SL di bawah (${f(sg.sl)}), target TP di atas.` : `Sinyal SELL (SHORT): jual di sekitar ${f(sg.ent)}. SL di atas (${f(sg.sl)}), target TP di bawah.`} ${end ? "Trade ini sudah selesai, jangan dieksekusi lagi." : "Cek harga di MT5 dulu sebelum masuk."}</div>`;
+  const dsc = !sg ? "" : `<div class="mu" style="margin-top:4px">${sg.dir === 1 ? `Sinyal BUY (LONG): beli di sekitar ${f(sg.ent)}. SL di bawah (${f(sg.sl)}), target TP di atas.` : `Sinyal SELL (SHORT): jual di sekitar ${f(sg.ent)}. SL di atas (${f(sg.sl)}), target TP di bawah.`} ${sg.bad ? "⚠ SL sudah terlewati saat sinyal terbentuk (harga sudah melewati ekstrem sweep): jangan dieksekusi. " : ""}${end ? "Trade ini sudah selesai, jangan dieksekusi lagi." : "Cek harga di MT5 dulu sebelum masuk."}</div>`;
   $("status").innerHTML = `<div class="big ${cls}">${st}</div>${dsc}${pend}` + (sg ? `<div class="grid"><div>Entry ${sg.dir === 1 ? "BUY" : "SELL"} <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");
   chart(k, A.range, trade);
   $("legend").textContent = `Chart ${TFS.find((x) => x[0] === T)[1]} · 80 candle terakhir · garis biru = range H1`;

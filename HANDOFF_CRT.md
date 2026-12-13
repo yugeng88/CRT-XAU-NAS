@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v24, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v25, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -75,6 +75,12 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - v24: aturan bawaan "tv" (Pine apa adanya kecuali sinyal dengan SL terlewati), tampilan halaman seperti semula, data MT5. ?mode=cancel / CRT_MODE=cancel untuk aturan ketat.
 - Penyebab belum terbukti (tidak ada data BTC MT5): aturan "cancel" buatan v2, atau selisih data CFD vs Coinbase.
 - EA BE_Otomatis milik pengguna (geser SL ke BE, profil CRT 1/2/3R) tidak diubah dan tidak ada di zip ini; folder EA dari zip v22 sesi lain juga tidak ada.
+
+## Update 13 Des 2026 (v25)
+- Pengguna (setelah v23 ditolak karena ramai, dan v24 memakai aturan "tv"): minta mesin sniper entry SAMA dengan indikator di Vela, harga tetap broker MT5, langsung dibuat. Tampilan halaman tidak boleh berubah.
+- v25: aturan bawaan "pine" (persis indikator). Sinyal dengan SL terlewati tetap keluar tetapi bertanda bad: notifikasi diberi peringatan, kartu halaman diberi satu kalimat peringatan. "tv" dan "cancel" tetap tersedia lewat ?mode= atau CRT_MODE.
+- Belum diuji pada data BTC pengguna; cara cek: cocokkan 3 sinyal terakhir Vela dengan halaman.
+- EA BE_Otomatis tidak diubah; folder EA zip v22 sesi lain tidak ada di zip ini.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.
