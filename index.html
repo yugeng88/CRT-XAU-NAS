@@ -19,27 +19,35 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="ver"></div>
 <div class="tabs" id="syms"></div>
 <div class="tabs" id="tabs"></div>
+<div class="tabs" id="modes"></div>
+<div class="tabs" id="srcs" style="display:none"></div>
 <div class="card" id="status"></div>
 <div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
 <div class="card"><b>Riwayat pada data yang dimuat</b><div id="hist" style="margin-top:6px"></div></div>
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
-<div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry, ditambah aturan batal bila ekstrem sweep ditembus lagi; tambahkan ?mode=pine di alamat untuk aturan Pine persis). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
+<div class="mu">Sinyal dihitung dari candle yang sudah tutup, range = high/low candle H1 sebelumnya (seperti indikator Pine CRT Sniper Entry di TradingView). Aturan TradingView = aturan indikator apa adanya (sinyal yang SL-nya sudah terlewati tidak dikeluarkan); Aturan ketat = setup batal bila ekstrem sweep ditembus lagi (sinyal lebih sedikit). Khusus BTCUSD: Data Coinbase = candle yang sama dengan chart BTC-USD Coinbase di TradingView/Vela, tetapi harganya bukan harga broker Anda. Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v21";
+const PAGE_VERSION = "v23";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
-const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
+const { runCrt, loadMt5, loadTwelve, TD_SYM, loadCoinbase } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
 const SYMS = [["XAUUSD", "XAUUSD", "XAUUSD"], ["NAS100", "NAS100", QS.get("nas") || "NASDAQ"], ["BTCUSD", "BTCUSD", "BTCUSD"]];   // [kunci, label, nama instrumen di aplikasi sinyal]. EA SinyalMT5 mengirim Nasdaq dengan kunci "NASDAQ"; nama simbol broker diatur di input EA
 let SYM = "XAUUSD"; try { const q = localStorage.getItem("crtSym"); if (SYMS.some((x) => x[0] === q)) SYM = q; } catch {}
 const mt5Sym = () => SYMS.find((x) => x[0] === SYM)[2];
 const TFS = [["5","M5"],["15","M15"],["30","M30"],["60","H1"]];
 let T = localStorage.getItem("crtTf") || "15", busy = false;
+let MODE = "tv"; try { const q = localStorage.getItem("crtMode"); if (q === "tv" || q === "cancel") MODE = q; } catch {}         // v23: aturan sinyal. tv = seperti indikator TradingView/Vela; cancel = lebih ketat
+let SRC = "mt5"; try { if (localStorage.getItem("crtSrc") === "coinbase") SRC = "coinbase"; } catch {}                          // v23: khusus BTCUSD. coinbase = data yang sama dengan chart TradingView/Vela
 const $ = (id) => document.getElementById(id);
 const f = (v) => v == null ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 const wib = (t) => new Date(t).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
 $("tabs").innerHTML = TFS.map(([m, n]) => `<button data-t="${m}">${n}</button>`).join("");
 $("syms").innerHTML = SYMS.map(([k, n]) => `<button data-s="${k}">${n}</button>`).join("");
 $("syms").onclick = (e) => { const s = e.target.dataset.s; if (s) { SYM = s; try { localStorage.setItem("crtSym", s); } catch {} load(); } };
+$("modes").innerHTML = [["tv", "Aturan TradingView"], ["cancel", "Aturan ketat"]].map(([m, n]) => `<button data-m="${m}">${n}</button>`).join("");
+$("srcs").innerHTML = [["mt5", "Data MT5 (broker)"], ["coinbase", "Data Coinbase (= TradingView)"]].map(([m, n]) => `<button data-c="${m}">${n}</button>`).join("");
+$("modes").onclick = (e) => { const m = e.target.dataset.m; if (m) { MODE = m; try { localStorage.setItem("crtMode", m); } catch {} load(); } };
+$("srcs").onclick = (e) => { const c = e.target.dataset.c; if (c) { SRC = c; try { localStorage.setItem("crtSrc", c); } catch {} load(); } };
 $("tabs").onclick = (e) => { const t = e.target.dataset.t; if (t) { T = t; try { localStorage.setItem("crtTf", t); } catch {} load(); } };
 
 function chart(k, rng, trade) {
@@ -106,9 +114,16 @@ async function load() {
   if (busy) return; busy = true;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === T));
   document.querySelectorAll("#syms button").forEach((b) => b.classList.toggle("on", b.dataset.s === SYM));
+  document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.m === (QS.get("mode") || MODE)));
+  document.querySelectorAll("#srcs button").forEach((b) => b.classList.toggle("on", b.dataset.c === SRC));
+  $("srcs").style.display = SYM === "BTCUSD" ? "" : "none";
   $("ttl").textContent = "CRT Sniper · " + SYM;
   try {
     let b, h;
+    if (SYM === "BTCUSD" && SRC === "coinbase") {
+      if (!loadCoinbase) throw new Error("crt_engine.js belum v23: upload crt_engine.js dari zip v23");
+      b = await loadCoinbase(+T, 900); h = +T === 60 ? b : await loadCoinbase(60, 600);        // sama dengan chart BTC-USD COINBASE di TradingView/Vela
+    } else
     try { b = await loadMt5(BASE, mt5Sym(), T, 0); h = await loadMt5(BASE, mt5Sym(), "60", 0); }       // MT5 selalu dicoba dulu; bila sehat, Twelve tidak disentuh
     catch (e) {
       if (!TD_SYM[SYM]) throw new Error(e.message + " | " + SYM + ": halaman web hanya memakai MT5 (notifikasi ntfy memakai cadangan Yahoo: NQ=F untuk NAS100, BTC-USD untuk BTCUSD).");
@@ -116,8 +131,8 @@ async function load() {
       try { b = +T === 60 ? await tdGet(60) : await tdGet(+T); h = +T === 60 ? b : await tdGet(60); }
       catch (e2) { throw new Error(e.message + " | cadangan: " + e2.message); }
     }
-    const md = new URLSearchParams(location.search).get("mode"); show(b.k, h.k, runCrt(b.k, h.k, md ? { mode: md } : {}));
-    $("src").textContent = `${b.name} · ${b.k.length} candle · diperbarui ${new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" })} WIB`;
+    const rule = QS.get("mode") || MODE; show(b.k, h.k, runCrt(b.k, h.k, { mode: rule }));
+    $("src").textContent = `${b.name} · aturan ${rule === "tv" ? "TradingView" : rule === "cancel" ? "ketat" : rule} · ${b.k.length} candle · diperbarui ${new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) { $("src").textContent = "Gagal memuat data: " + e.message; $("status").innerHTML = `<div class="big mu">Tidak ada data ${SYM} ${TFS.find((x) => x[0] === T)[1]}</div>`; $("ch").innerHTML = ""; $("legend").textContent = ""; $("hist").innerHTML = ""; }   // jangan tampilkan sisa data pair/TF sebelumnya
   busy = false;
 }

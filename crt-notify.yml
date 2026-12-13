@@ -47,6 +47,8 @@ jobs:
           MT5_MAP: ${{ vars.MT5_MAP }}
           TARGETS: ${{ vars.TARGETS }}
           CRT_CFG: ${{ vars.CRT_CFG }}
+          CRT_MODE: ${{ vars.CRT_MODE }}
+          BTC_SOURCE: ${{ vars.BTC_SOURCE }}
           BACKUP: ${{ vars.BACKUP }}
           TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
           TD_BUDGET: ${{ vars.TD_BUDGET }}
@@ -63,7 +65,7 @@ jobs:
           path: state.json
           key: crt-state-${{ github.run_id }}
       - name: Sambung run berikutnya (tidak bergantung pada jadwal cron GitHub)
-        if: always() && !cancelled() && vars.LOOP_MIN != '0'
+        if: always() && !cancelled() && (vars.LOOP_MIN || '50') != '0'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
