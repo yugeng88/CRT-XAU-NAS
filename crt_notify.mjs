@@ -11,8 +11,7 @@
 //   TARGETS        bawaan XAUUSD, NAS100, dan BTCUSD masing-masing 5,15,30,60   (format SIMBOL:menit)
 //   MT5_MAP        (jarang perlu) menimpa nama instrumen di aplikasi sinyal, JSON; bawaan: NAS100 -> NASDAQ (kunci yang dikirim EA)
 //   CRT_CFG        JSON, mis. {"maxWait":8,"tp1":1,"tp2":2,"tp3":3}
-//   CRT_MODE       v23: aturan sinyal. tv (bawaan, seperti indikator TradingView) | cancel (lebih ketat) | pine (literal) | extreme. Menimpa "mode" di CRT_CFG.
-//   BTC_SOURCE     v23: mt5 (bawaan) | coinbase = candle BTC-USD Coinbase, sama dengan chart TradingView/Vela (harga BUKAN harga broker)
+//   CRT_MODE       aturan sinyal: tv (bawaan, sama dengan indikator TradingView/Vela) | cancel (lebih ketat) | pine | extreme. Menimpa "mode" di CRT_CFG.
 //   BACKUP         bawaan on; isi off untuk mematikan SEMUA data cadangan (hanya MT5)
 //   TWELVE_KEY     kunci API Twelve Data (gratis, simpan sebagai SECRET). Bila ada, dipakai sebagai cadangan pertama, sebelum Yahoo.
 //   TD_BUDGET      batas permintaan Twelve Data per hari UTC (bawaan 700; batas gratis 800)    TD_SYMBOL  bawaan XAU/USD
@@ -37,7 +36,7 @@ const sideOf = (d) => (d === 1 ? "LONG" : "SHORT");
 export function buildMessage(sym, T, e, src = "") {
   const tf = tfName[T] || "M" + T, side = sideOf(e.dir);
   const m = _build(sym, T, e, tf, side);
-  if (src && /CADANGAN|Coinbase/.test(src)) m.body += "\nSumber: " + src;
+  if (src && /CADANGAN/.test(src)) m.body += "\nSumber: " + src;
   return m;
 }
 function _build(sym, T, e, tf, side) {
@@ -126,7 +125,6 @@ async function main() {
   let cfg = {};
   try { cfg = JSON.parse(process.env.CRT_CFG || "{}"); } catch { console.error("CRT_CFG bukan JSON yang valid, diabaikan"); }
   if (process.env.CRT_MODE) cfg.mode = process.env.CRT_MODE.trim().toLowerCase();
-  const btcSource = (process.env.BTC_SOURCE || "mt5").trim().toLowerCase();
   const base = (process.env.MT5_URL || "https://sinyal-xauusd.vercel.app").replace(/\/+$/, "");
   const offH = process.env.MT5_OFF || 0;
   let mt5Map = {};
@@ -148,7 +146,7 @@ async function main() {
   const pass = async (onlyDue) => {
     passes++;
     if (!state.td || state.td.day !== day()) state.td = { day: day(), n: 0 };
-    const opts = { btcSource, tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", mt5Map, budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
+    const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", mt5Map, budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
     const td0 = state.td.n;
     if (onlyDue) console.log(`--- periksa ${hhmm(Date.now())}`);
     for (const [sym, T] of targets) {

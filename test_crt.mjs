@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v23", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v24", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v23");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v23"/);
+  assert.equal(VERSION, "v24");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v24"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -415,8 +415,7 @@ test("workflow rev2: LOOP_LAG_S dan LOOP_RETRY_S diteruskan ke notifier; variabe
 
 
 // ---- v23: aturan "tv" (bawaan) = indikator TradingView/Vela; sumber Coinbase untuk BTCUSD
-import { parseCoinbase } from "./crt_engine.js";
-test("v23: mode bawaan = tv: sinyal tetap keluar setelah breakout lalu reversal (seperti TradingView); mode cancel membatalkannya", () => {
+test("v24: mode bawaan = tv: sinyal tetap keluar setelah breakout lalu reversal (seperti TradingView); mode cancel membatalkannya", () => {
   // range H1 sebelumnya: high 104, low 98.
   // bar1 = sweep high (high 105 > 104, tutup 103.5 < 104)  -> ekstrem 105
   // bar2 = breakout: high 105.5 (> ekstrem 105) dan TUTUP 104.5 di atas range, jadi BUKAN sweep baru
@@ -434,7 +433,7 @@ test("v23: mode bawaan = tv: sinyal tetap keluar setelah breakout lalu reversal 
   assert.equal(sg("cancel").length, 0);
   assert.equal(sg("pine").length, 1);
 });
-test("v23: tv memberi lebih banyak sinyal daripada cancel, dan tidak pernah SL di sisi salah", () => {
+test("v24: tv memberi lebih banyak sinyal daripada cancel, dan tidak pernah SL di sisi salah", () => {
   const rows = []; let px = 100, seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 4000; i++) { const o = px, c = o + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); rows.push({ t: i * 900000, o, h, l, c }); px = c; }
@@ -445,49 +444,12 @@ test("v23: tv memberi lebih banyak sinyal daripada cancel, dan tidak pernah SL d
   assert.ok(tv.every((e) => (e.dir === 1 ? e.sl < e.ent : e.sl > e.ent)));
   assert.ok(pine.length >= tv.length);
 });
-test("Coinbase: parseCoinbase membalik urutan, membuang candle berjalan, membentuk M30 dari 2x M15, menolak data kurang/lama", () => {
-  const now = 1_800_000_000_000, g = 900;
-  const mk = (n, last) => Array.from({ length: n }, (_, i) => { const s = (last - i * g); return [s, 99, 101, 100, 100.5 + (i % 2), 5]; });   // terbaru dulu
-  const lastOpen = Math.floor(now / 1000 / g) * g - g;                           // candle 15m terakhir yang sudah tutup
-  const rows = [[lastOpen + g, 1, 2, 1.5, 1.6, 1], ...mk(60, lastOpen)];         // + satu candle yang masih berjalan
-  const k = parseCoinbase(rows, 15, now);
-  assert.equal(k.length, 60); assert.ok(k[0].t < k[59].t); assert.equal(k[59].t, lastOpen * 1000);
-  const k30 = parseCoinbase(rows, 30, now);
-  assert.ok(k30.length >= 29 && k30.length <= 30); assert.ok(k30.every((x) => x.t % 1800000 === 0));
-  assert.throws(() => parseCoinbase(mk(10, lastOpen), 15, now), /kurang/);
-  assert.throws(() => parseCoinbase(mk(60, lastOpen - 20 * 3600), 15, now), /sudah lama/);
-  assert.throws(() => parseCoinbase({ message: "NotFound" }, 15, now), /NotFound/);
-});
-test("Coinbase: loadCoinbase mengambil beberapa potong (maks 290 candle per permintaan); loadPair memakai Coinbase untuk BTCUSD bila dipilih dan jatuh ke MT5 bila gagal", async () => {
-  const realFetch = globalThis.fetch, urls = [];
-  try {
-    const now = Date.now(), g = 900, lastOpen = Math.floor(now / 1000 / g) * g - g;
-    globalThis.fetch = async (u) => {
-      u = String(u); urls.push(u);
-      if (u.includes("coinbase")) {
-        const gr = +u.match(/granularity=(\d+)/)[1], end = Math.floor(Date.parse(u.match(/end=([^&]+)/)[1]) / 1000), start = Math.floor(Date.parse(u.match(/start=([^&]+)/)[1]) / 1000);
-        const rows = []; for (let s = Math.min(end, Math.floor(now / 1000 / gr) * gr); s >= start; s -= gr) rows.push([s, 99, 101, 100, 100.5, 1]);
-        if (globalThis.__cbFail) return { ok: false, status: 429, json: async () => ({ message: "Rate limit" }) };
-        return { ok: true, status: 200, json: async () => rows };
-      }
-      return { ok: false, status: 404, json: async () => ({ error: "Belum ada data MT5" }) };
-    };
-    const r = await loadPair("http://mt5.test", "BTCUSD", "15", 0, true, { btcSource: "coinbase" });
-    assert.match(r.b.name, /Coinbase/); assert.equal(r.note, null); assert.ok(r.b.k.length >= 700);
-    assert.ok(urls.filter((u) => u.includes("coinbase") && u.includes("granularity=900")).length >= 3);
-    assert.ok(urls.filter((u) => u.includes("coinbase")).every((u) => !u.includes("mt5.test")));
-    globalThis.__cbFail = true; urls.length = 0;
-    await assert.rejects(loadPair("http://mt5.test", "BTCUSD", "15", 0, false, { btcSource: "coinbase" }), /Belum ada data MT5/);   // Coinbase gagal -> MT5 -> gagal (cadangan mati)
-    const mt5 = urls.findIndex((u) => u.includes("mt5.test")); assert.ok(mt5 > 0, "MT5 dicoba setelah Coinbase gagal");
-    delete globalThis.__cbFail; urls.length = 0;
-    await loadPair("http://mt5.test", "XAUUSD", "15", 0, false, { btcSource: "coinbase" }).catch(() => {});
-    assert.ok(urls.every((u) => !u.includes("coinbase")), "emas tidak boleh memakai Coinbase");
-  } finally { globalThis.fetch = realFetch; delete globalThis.__cbFail; }
-});
-test("v23: halaman memuat tombol aturan dan sumber; workflow meneruskan CRT_MODE dan BTC_SOURCE", () => {
+
+test("v24: tampilan halaman tetap seperti semula (tanpa baris tombol tambahan); data hanya dari MT5; workflow meneruskan CRT_MODE", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
-  const html = rd("index.html"), yml = rd("crt-notify.yml"), nt = rd("crt_notify.mjs");
-  assert.match(html, /id="modes"/); assert.match(html, /id="srcs"/); assert.match(html, /loadCoinbase/);
-  assert.match(yml, /CRT_MODE: \$\{\{ vars\.CRT_MODE \}\}/); assert.match(yml, /BTC_SOURCE: \$\{\{ vars\.BTC_SOURCE \}\}/);
-  assert.match(nt, /process\.env\.CRT_MODE/); assert.match(nt, /process\.env\.BTC_SOURCE/);
+  const html = rd("index.html"), yml = rd("crt-notify.yml");
+  assert.doesNotMatch(html, /id="modes"/); assert.doesNotMatch(html, /id="srcs"/); assert.doesNotMatch(html, /Coinbase/);
+  assert.equal((html.match(/class="tabs"/g) || []).length, 2);                    // hanya baris pair dan baris timeframe
+  assert.doesNotMatch(rd("crt_engine.js"), /api\.exchange\.coinbase/);
+  assert.match(yml, /CRT_MODE: \$\{\{ vars\.CRT_MODE \}\}/); assert.match(rd("crt_notify.mjs"), /process\.env\.CRT_MODE/);
 });

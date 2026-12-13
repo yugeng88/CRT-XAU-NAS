@@ -48,7 +48,6 @@ jobs:
           TARGETS: ${{ vars.TARGETS }}
           CRT_CFG: ${{ vars.CRT_CFG }}
           CRT_MODE: ${{ vars.CRT_MODE }}
-          BTC_SOURCE: ${{ vars.BTC_SOURCE }}
           BACKUP: ${{ vars.BACKUP }}
           TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
           TD_BUDGET: ${{ vars.TD_BUDGET }}

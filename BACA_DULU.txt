@@ -1,18 +1,15 @@
-CRT SNIPER v23 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v24 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
 
-PERUBAHAN v23 (13 Des 2026): ATURAN SAMA DENGAN INDIKATOR TRADINGVIEW (VELA) + DATA COINBASE UNTUK BTC.
-Masalah: di M15 BTCUSD indikator di Vela (TradingView) memberi sinyal SELL pada candle yang tutup sekitar 23:45 WIB (12 Des), aplikasi ini tidak.
-Yang diubah:
- 1) Aturan bawaan sekarang "tv" = aturan indikator Pine apa adanya. Sebelumnya aplikasi memakai aturan "ketat" (cancel) buatan saya yang membatalkan setup bila ekstrem sweep ditembus lagi; itu membuang sekitar 16% sinyal yang tetap dikeluarkan TradingView (M15 emas: 859 vs 1018 sinyal). Yang tetap tidak dikeluarkan hanya sinyal yang SL-nya sudah di sisi salah (entry sudah melewati SL); di TradingView sinyal itu langsung kena SL di candle berikutnya.
-    Aturan ketat masih ada: tombol "Aturan ketat" di halaman, atau CRT_MODE=cancel di notifier.
- 2) Khusus BTCUSD: tombol "Data Coinbase (= TradingView)". Chart Vela memakai BTC-USD Coinbase, sedangkan aplikasi memakai candle CFD broker MT5 (BTCUSD.c); sapuan (sweep) yang selisih beberapa dolar bisa ada di satu data dan tidak di yang lain. Notifier: variabel BTC_SOURCE=coinbase. Harga Coinbase BUKAN harga broker: entry/SL/TP hanya patokan.
- 3) Workflow: syarat langkah "Sambung run berikutnya" diperbaiki ((vars.LOOP_MIN || '50') != '0') sehingga rantai tidak putus bila variabel LOOP_MIN terhapus; ditambah variabel opsional CRT_MODE dan BTC_SOURCE.
-CARA MENGUJI PERSIS (satu menit): buka halaman, pilih BTCUSD, M15, tombol "Data Coinbase" + "Aturan TradingView". Sinyal harus sama dengan Vela. Bila sama: penyebab sebelumnya aturan atau selisih data. Bila masih beda: kirim screenshot kedua layar (halaman dan Vela) pada candle yang sama.
-PASANG (iPhone): unggah file dari zip ke repo (Add file > Upload files): index.html, crt_engine.js, crt_notify.mjs, test_crt.mjs dan crt-notify.yml (ke folder .github/workflows lewat https://github.com/yugeng88/CRT-XAU-NAS/upload/main/.github/workflows). index.html dan crt_engine.js HARUS diunggah bersamaan. Jangan tempel isi workflow, unggah sebagai file.
-Variabel repo opsional: CRT_MODE (tv | cancel), BTC_SOURCE (mt5 | coinbase). Tanpa variabel: aturan tv dan BTC dari MT5, seperti sebelumnya.
-EA BE_Otomatis TIDAK diubah dan tidak dimasukkan ke zip ini: kelipatan TP aplikasi tetap 1R/2R/3R, sama dengan profil CRT di EA itu.
-BELUM terbukti untung: backtest emas, aturan tv M15 -0,043 R per trade, M30 +0,004 R, H1 +0,018 R (aturan ketat M30 +0,141 R, H1 +0,156 R; selisih masih dalam kisaran galat). Lebih banyak sinyal bukan berarti lebih baik.
+PERUBAHAN v24 (13 Des 2026): MESIN SINYAL DISAMAKAN DENGAN VELA/TRADINGVIEW. TAMPILAN HALAMAN TIDAK BERUBAH. DATA TETAP DARI BROKER MT5.
+Masalah: M15 BTCUSD di Vela (indikator CRT Sniper Entry di TradingView) memberi sinyal SELL pada candle yang tutup sekitar 23:45 WIB (12 Des), aplikasi ini tidak.
+Perubahan (hanya mesin): aturan bawaan sekarang "tv" = aturan indikator Pine apa adanya. Sebelumnya (sejak v2) aplikasi memakai aturan "ketat" buatan saya yang membatalkan setup bila ekstrem sweep ditembus lagi; itu membuang sekitar 16% sinyal yang tetap dikeluarkan TradingView (uji emas M15: 859 vs 1018 sinyal). Yang tetap tidak dikeluarkan hanya sinyal yang SL-nya sudah di sisi salah (entry sudah melewati SL); di TradingView sinyal itu langsung kena SL di candle berikutnya.
+Yang TIDAK diubah: tampilan halaman (tidak ada tombol tambahan), sumber data (MT5 broker), TP 1R/2R/3R (cocok dengan EA BE_Otomatis profil CRT).
+Aturan ketat masih bisa dipakai: tambahkan ?mode=cancel di alamat halaman, atau variabel repo CRT_MODE=cancel untuk notifikasi.
+Perbaikan kecil workflow: syarat langkah "Sambung run berikutnya" kini ((vars.LOOP_MIN || '50') != '0'), jadi rantai run tidak putus bila variabel LOOP_MIN terhapus.
+Batas jujur: bila data CFD broker dan data Coinbase (yang dipakai Vela) berbeda beberapa dolar, sapuan (sweep) bisa terdeteksi di satu data dan tidak di yang lain; itu tidak bisa disamakan selama data memakai broker. Aturan sama tidak menjamin sinyal sama persis di setiap candle.
+PASANG: unggah index.html dan crt_engine.js BERSAMAAN, ditambah crt_notify.mjs dan test_crt.mjs; crt-notify.yml diunggah lewat https://github.com/yugeng88/CRT-XAU-NAS/upload/main/.github/workflows (jangan ditempel).
+Backtest emas (aturan tv): M15 -0,043 R per trade, M30 +0,004 R, H1 +0,018 R; aturan ketat: M30 +0,141 R, H1 +0,156 R (selisih masih dalam kisaran galat). Lebih banyak sinyal bukan berarti lebih baik.
 
 PERUBAHAN v21 rev2 (6 Des 2026 malam): HANYA workflow + tes. Kode lain TIDAK berubah (VERSION tetap v21), jadi TIDAK perlu unggah crt_engine.js, crt_notify.mjs, atau index.html.
 - File workflow sekarang bernama crt-notify.yml (dulu crt-notify.yml.txt; nama .txt di catatan lama = file ini).

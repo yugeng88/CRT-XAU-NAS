@@ -1,9 +1,9 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v23";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v24";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
-// mode: "tv" (BAWAAN v23) = aturan indikator Pine/TradingView apa adanya, hanya sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep) yang tidak dikeluarkan;
-//       "cancel" = lebih ketat: setup batal bila ekstrem sweep ditembus lagi tanpa reclaim (sinyal ~16% lebih sedikit);  "pine" = literal, termasuk sinyal dengan SL di sisi salah;  "extreme" = SL di ekstrem terjauh sejak sweep.
+// mode: "tv" (BAWAAN sejak v24) = aturan indikator Pine/TradingView apa adanya (sama dengan yang dijalankan Vela); hanya sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep) yang tidak dikeluarkan.
+//       "cancel" = lebih ketat (setup batal bila ekstrem sweep ditembus lagi, sinyal ~16% lebih sedikit);  "pine" = literal, termasuk sinyal dengan SL di sisi salah;  "extreme" = SL di ekstrem terjauh sejak sweep.
 const DEF = { maxWait: 8, tp1: 1, tp2: 2, tp3: 3, mode: "tv" }; // maxWait/tp sama dengan input bawaan Pine
 
 // ---------------------------------------------------------------- mesin CRT (mengikuti urutan logika Pine bar demi bar)
@@ -177,66 +177,11 @@ export async function loadTwelve(tdSym, T, key) {
   finally { clearTimeout(t); }
 }
 
-
-// ---------------------------------------------------------------- sumber BTC: Coinbase Exchange (sama dengan chart "BTC-USD COINBASE" di TradingView/Vela)
-// Pilihan, bukan cadangan: dipakai bila opts.btcSource === "coinbase" (notifier: BTC_SOURCE=coinbase) atau tombol "Coinbase" di halaman web.
-// Harga Coinbase bukan harga CFD broker Anda: entry/SL/TP hanya patokan, cek harga di MT5.
-export const CB_GRAN = { 5: 300, 15: 900, 30: 900, 60: 3600 };   // 30 menit tidak ada di Coinbase: dibentuk dari 2 candle 15 menit
-export function parseCoinbase(rows, T, now = Date.now()) {
-  if (!Array.isArray(rows)) throw new Error("Coinbase: " + ((rows && rows.message) || "tidak ada hasil"));
-  const seen = new Set(); let k = [];
-  for (const r of rows) {                                       // format Coinbase: [waktu(detik), low, high, open, close, volume], terbaru dulu
-    const [s, l, h, o, c] = Array.isArray(r) ? r.map(Number) : [];
-    if ([s, l, h, o, c].every(isFinite) && !seen.has(s)) { seen.add(s); k.push({ t: s * 1000, o, h, l, c }); }
-  }
-  k.sort((a, b) => a.t - b.t);
-  if (+T === 30) {
-    const m = new Map();
-    for (const x of k) { const b = Math.floor(x.t / 1800000) * 1800000; if (!m.has(b)) m.set(b, []); m.get(b).push(x); }
-    k = [...m.entries()].sort((a, b) => a[0] - b[0]).filter(([, a]) => a.length === 2)
-      .map(([t, a]) => ({ t, o: a[0].o, h: Math.max(a[0].h, a[1].h), l: Math.min(a[0].l, a[1].l), c: a[1].c }));
-  }
-  while (k.length && k[k.length - 1].t + (+T) * 60000 > now) k.pop();                 // buang candle yang masih berjalan
-  if (k.length < 30) throw new Error("Coinbase: data kurang (" + k.length + " candle)");
-  const ageMin = (now - (k[k.length - 1].t + (+T) * 60000)) / 60000;
-  if (ageMin > (+T) * 3 + 20) throw new Error(`Coinbase: data sudah lama (${Math.round(ageMin)} menit)`);
-  return k;
-}
-export async function loadCoinbase(T, want = 900) {
-  const gran = CB_GRAN[+T];
-  if (!gran) throw new Error(`Coinbase: TF ${T} tidak didukung`);
-  const CH = 290, need = +T === 30 ? want * 2 : want, now = Date.now(), end0 = (Math.floor(now / 1000 / gran) + 1) * gran;
-  const one = async (i) => {
-    const end = end0 - i * CH * gran, start = end - CH * gran, iso = (x) => new Date(x * 1000).toISOString();
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-    try {
-      const r = await fetch(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${gran}&start=${iso(start)}&end=${iso(end)}`, { signal: c.signal });
-      const j = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(`Coinbase: HTTP ${r.status}` + (j && j.message ? " " + j.message : ""));
-      return j;
-    } catch (e) { throw new Error(e.name === "AbortError" ? "Coinbase: timeout" : e.message); }
-    finally { clearTimeout(t); }
-  };
-  const parts = []; for (let i = 0; i < Math.ceil(need / CH); i++) parts.push(await one(i));   // berurutan (bukan serentak): batas Coinbase publik sekitar 10 permintaan/detik
-  const rows = []; for (const p of parts) { if (!Array.isArray(p)) throw new Error("Coinbase: " + ((p && p.message) || "jawaban tidak dikenal")); rows.push(...p); }
-  return { k: parseCoinbase(rows, T, now).slice(-want), name: "Coinbase BTC-USD (sama dengan TradingView/Vela, BUKAN harga broker)" };
-}
-
 // MT5 dulu; bila gagal dan cadangan tidak dimatikan: Twelve Data (bila ada kunci), lalu tiap simbol Yahoo. TF dan H1 selalu dari SATU sumber yang sama.
 // opts: { tdKey, tdSym, budget:{use():bool, n, max}, cache:Map, tdState:{last:{},h1:null} (disimpan di state.json), now }  (semuanya opsional)
 export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
   const ms = (opts.mt5Map && opts.mt5Map[sym]) || MT5_KEY[sym] || sym;
-  let pre = "";
-  if (sym === "BTCUSD" && opts.btcSource === "coinbase") {                                       // sumber pilihan pengguna (BTC_SOURCE=coinbase)
-    const cget = (tf, want) => {                                                                  // satu permintaan per TF per candle (H1 dipakai bersama oleh semua TF)
-      const ck = "cb:" + tf + ":" + want + ":" + Math.floor(Date.now() / (+tf * 60000));
-      if (opts.cache && opts.cache.has(ck)) return opts.cache.get(ck);
-      const p = loadCoinbase(tf, want); if (opts.cache) opts.cache.set(ck, p); return p;
-    };
-    try { return { b: await cget(T, 900), h: await cget("60", 600), note: null }; }
-    catch (e) { pre = "Coinbase gagal (" + e.message + "); "; }
-  }
-  try { return { b: await loadMt5(base, ms, T, offH), h: await loadMt5(base, ms, "60", offH), note: pre ? pre + "memakai MT5" : null }; }
+  try { return { b: await loadMt5(base, ms, T, offH), h: await loadMt5(base, ms, "60", offH), note: null }; }
   catch (e) {
     if (!backup) throw e;
     const errs = [], tdSym = opts.tdKey ? ((opts.tdSyms && opts.tdSyms[sym]) || (sym === "XAUUSD" ? opts.tdSym : "") || TD_SYM[sym] || null) : null;   // TD_SYMBOL (opts.tdSym) hanya untuk emas
@@ -264,7 +209,7 @@ export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
       try {
         const b = +T === 60 ? await getH1() : await tdGet(String(T)), h = +T === 60 ? b : await getH1();
         if (st && done(b, T)) st.last[sym + ":" + T] = bk(T);
-        return { b, h, note: pre + "MT5 gagal (" + e.message + "), memakai data cadangan Twelve Data" };
+        return { b, h, note: "MT5 gagal (" + e.message + "), memakai data cadangan Twelve Data" };
       } catch (e2) {
         if (st && /sudah lama/.test(e2.message)) st.last[sym + ":" + T] = bk(T);   // pasar tutup: jangan ulangi sampai candle berikutnya
         errs.push(e2.message);
@@ -273,7 +218,7 @@ export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
     const cands = YAHOO_SYM[sym];
     if (!cands) throw new Error(e.message + " | cadangan: " + [...errs, sym + " tidak didukung"].join("; "));
     for (const ys of cands) {
-      try { return { b: await loadYahoo(ys, T), h: await loadYahoo(ys, "60"), note: pre + "MT5 gagal (" + e.message + "), memakai data cadangan" + (errs.length ? " | simbol dilewati: " + errs.join("; ") : "") }; }
+      try { return { b: await loadYahoo(ys, T), h: await loadYahoo(ys, "60"), note: "MT5 gagal (" + e.message + "), memakai data cadangan" + (errs.length ? " | simbol dilewati: " + errs.join("; ") : "") }; }
       catch (e2) { errs.push(e2.message); }
     }
     throw new Error(e.message + " | cadangan: " + errs.join("; "));

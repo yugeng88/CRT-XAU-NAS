@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v23, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v24, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -69,12 +69,12 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - Akhir pekan: MT5 emas dan NAS100 belum mengirim data ("Belum ada data MT5"); emas memakai cadangan Twelve Data (candle emas tercatat sampai 22:55 pada Sabtu/Minggu: dicurigai, jangan dipercaya); NAS100 4 gagal muat. Cek ulang Senin; bila masih "Belum ada data MT5" saat pasar buka, periksa EA SinyalMT5 di VPS.
 - Repo CRT-XAU-NAS bersifat publik (menit Actions gratis). Halaman web: yugeng88.github.io. Pengguna hanya memakai iPhone: kirim perubahan sebagai zip/file siap unggah, jangan meminta menempel kode panjang.
 
-## Update 13 Des 2026 (v23)
-- Keluhan: M15 BTCUSD tidak memberi sinyal, sedangkan Vela (TradingView, BTC-USD Coinbase, indikator Pine yang sama) memberi SELL di candle 16:30 UTC (tutup 23:45 WIB 12 Des; TP3 tercapai sekitar 01:45 WIB). Riwayat aplikasi: SELL 19:00 WIB kena SL 20:00 WIB, lalu tidak ada kejadian sampai 02:27 WIB.
-- Penyebab belum terbukti (tidak punya data BTC MT5): dua kandidat: aturan "cancel" buatan v2 yang membuang ~16% sinyal TradingView, dan selisih data CFD broker vs Coinbase.
-- v23: aturan bawaan "tv" (Pine apa adanya kecuali sinyal dengan SL sudah terlewati), tombol Aturan TradingView/ketat, tombol sumber Data Coinbase untuk BTCUSD, BTC_SOURCE dan CRT_MODE di notifier, perbaikan syarat langkah Sambung run berikutnya.
-- Uji kebenaran: halaman BTCUSD M15 + Data Coinbase + Aturan TradingView harus sama dengan Vela pada candle yang sama.
-- EA BE_Otomatis milik pengguna (geser SL ke BE, profil CRT 1/2/3R) tidak diubah; folder EA dari zip v22 sesi lain tidak ada di zip ini.
+## Update 13 Des 2026 (v24)
+- Keluhan: M15 BTCUSD tanpa sinyal di aplikasi, sedangkan Vela (TradingView, BTC-USD Coinbase, indikator Pine yang sama) memberi SELL (candle tutup ~23:45 WIB 12 Des). Pengguna: tampilan halaman TIDAK boleh ramai/berubah, data tetap dari broker MT5, hanya mesin sinyal yang disamakan dengan Vela.
+- v23 (tombol aturan + tombol data Coinbase) DITOLAK pengguna karena terlalu ramai; v24 membuangnya sepenuhnya.
+- v24: aturan bawaan "tv" (Pine apa adanya kecuali sinyal dengan SL terlewati), tampilan halaman seperti semula, data MT5. ?mode=cancel / CRT_MODE=cancel untuk aturan ketat.
+- Penyebab belum terbukti (tidak ada data BTC MT5): aturan "cancel" buatan v2, atau selisih data CFD vs Coinbase.
+- EA BE_Otomatis milik pengguna (geser SL ke BE, profil CRT 1/2/3R) tidak diubah dan tidak ada di zip ini; folder EA dari zip v22 sesi lain juga tidak ada.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.
