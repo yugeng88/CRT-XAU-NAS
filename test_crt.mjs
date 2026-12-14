@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v26", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v27", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v26");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v26"/);
+  assert.equal(VERSION, "v27");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v27"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -503,4 +503,65 @@ test("v26: ketuk notifikasi membuka halaman CRT di pair dan timeframe sinyal (ta
   }
   const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(html, /QS\.get\("s"\)/); assert.match(html, /QS\.get\("tf"\)/); assert.doesNotMatch(html, /id="modes"/);   // hanya membaca tautan, tidak menambah tombol
+});
+
+// ---- v27: sesi pasar + keramaian (WIB dan UTC terpisah) untuk XAUUSD, NAS100, BTCUSD
+import { sessionAt, hourProfile, busyLabel, sessionLines } from "./crt_engine.js";
+const utc = (iso) => Date.parse(iso), hh = (t) => new Date(t).toISOString().slice(11, 16);
+const mkH1 = (pairBase, hotHour, days = 20) => {   // H1 sintetis: jam hotHour (UTC) rentangnya 2x, jam 03 UTC 0,3x, jam lain 1x
+  const out = [], t0 = Date.UTC(2026, 10, 1);
+  for (let d = 0; d < days; d++) for (let j = 0; j < 24; j++) { const r = j === hotHour ? 2 : j === 3 ? 0.3 : 1; out.push({ t: t0 + (d * 24 + j) * H, o: pairBase, h: pairBase + r, l: pairBase - r, c: pairBase }); }
+  return out;
+};
+test("v27: sesi musim dingin (Des): London+NY 13:00-16:00 UTC = 20:00-23:00 WIB; urutan Asia > London > London+NY > NY", () => {
+  const at = (z) => sessionAt(utc(z));
+  assert.deepEqual([at("2026-12-14T02:00:00Z").name, at("2026-12-14T09:00:00Z").name, at("2026-12-14T13:30:00Z").name, at("2026-12-14T18:00:00Z").name], ["Asia", "London", "London+NY", "NY"]);
+  const s = at("2026-12-14T13:30:00Z"); assert.equal(hh(s.start), "13:00"); assert.equal(hh(s.end), "16:00"); assert.equal(s.next, "NY");
+  const a = at("2026-12-14T02:00:00Z"); assert.equal(hh(a.start), "22:00"); assert.equal(hh(a.end), "08:00"); assert.equal(a.next, "London");   // Asia melintasi tengah malam UTC
+});
+test("v27: sesi musim panas (Jul): geser 1 jam di London dan NY (London+NY 12:00-15:00 UTC)", () => {
+  const s = sessionAt(utc("2026-07-14T13:30:00Z")); assert.equal(s.name, "London+NY"); assert.equal(hh(s.start), "12:00"); assert.equal(hh(s.end), "15:00");
+  assert.equal(sessionAt(utc("2026-07-14T07:30:00Z")).name, "London");    // London buka 07:00 UTC saat BST
+  assert.equal(sessionAt(utc("2026-07-14T06:59:00Z")).name, "Asia");
+});
+test("v27: tiap menit dalam setahun punya satu sesi, dan end > start > t-24 jam (tidak ada celah)", () => {
+  for (let t = utc("2026-01-01T00:00:00Z"); t < utc("2027-01-01T00:00:00Z"); t += 37 * 60000) {
+    const s = sessionAt(t); assert.ok(["Asia", "London", "London+NY", "NY"].includes(s.name)); assert.ok(s.start <= t && t < s.end && s.end - s.start <= 12 * H, new Date(t).toISOString());
+  }
+});
+test("v27: hourProfile + busyLabel: jam ramai >= 1,2x, sepi <= 0,8x, jam dengan data < 8 candle = null", () => {
+  const p = hourProfile(mkH1(100, 14));
+  assert.ok(p.ratio[14] > 1.2 && p.ratio[3] < 1); assert.equal(busyLabel(p.ratio[14]), "RAMAI"); assert.equal(busyLabel(0.7), "SEPI"); assert.equal(busyLabel(1), "NORMAL"); assert.equal(busyLabel(null), null);
+  assert.equal(hourProfile(mkH1(100, 14, 5)).ratio[14], null);                 // 5 hari = 5 candle per jam < 8
+  assert.equal(hourProfile([]).ratio[0], null);
+});
+test("v27: dua baris terpisah WIB dan UTC, isi sama, hanya zona waktu beda; berlaku untuk XAUUSD, NAS100, BTCUSD", () => {
+  const t = utc("2026-12-14T14:10:00Z");     // 21:10 WIB
+  for (const [sym, base] of [["XAUUSD", 3700], ["NAS100", 25000], ["BTCUSD", 90000]]) {
+    const s = sessionLines(mkH1(base, 14), t);
+    assert.match(s.wib, /^Sesi sekarang: London\+NY · RAMAI \(±\d,\d× normal\) · 20:00-23:00 WIB · berikutnya NY 23:00 WIB$/, sym);
+    assert.match(s.utc, /^Sesi sekarang: London\+NY · RAMAI \(±\d,\d× normal\) · 13:00-16:00 UTC · berikutnya NY 16:00 UTC$/, sym);
+    assert.doesNotMatch(s.wib, /UTC/); assert.doesNotMatch(s.utc, /WIB/);
+  }
+  assert.match(sessionLines([], t).wib, /keramaian: data jam ini kurang/);
+  const asia = sessionLines(mkH1(100, 14), utc("2026-12-14T03:00:00Z"));          // 10:00 WIB, jam sepi
+  assert.match(asia.wib, /^Sesi sekarang: Asia · SEPI \(±0,\d× normal\) · 05:00-15:00 WIB · berikutnya London 15:00 WIB$/);
+  assert.match(asia.utc, /Asia · SEPI .* · 22:00-08:00 UTC · berikutnya London 08:00 UTC$/);
+});
+test("v27: notifikasi SINYAL memuat dua baris sesi (waktu candle sinyal tutup); TP/SL dan panggilan lama tanpa h1 tidak berubah", () => {
+  const sig = { type: "signal", t: utc("2026-12-14T13:55:00Z") - 5 * 60000 + 0, dir: 1, ent: 100, sl: 95, risk: 5, tp: [105, 110, 115], R: [1, 2, 3], rangeLow: 98, rangeHigh: 104, bad: false };
+  sig.t = utc("2026-12-14T13:55:00Z");        // candle M5 mulai 13:55, tutup 14:00 UTC = 21:00 WIB
+  const m = buildMessage("BTCUSD", 5, sig, "", mkH1(90000, 14));
+  const lines = m.body.split("\n"), i = lines.findIndex((x) => x.startsWith("Sesi saat sinyal"));
+  assert.ok(i > 0 && lines[i].endsWith("WIB · berikutnya NY 23:00 WIB") && lines[i + 1].endsWith("UTC · berikutnya NY 16:00 UTC") && lines[i + 2] === "Bukan saran investasi.");
+  assert.match(lines[i], /London\+NY · RAMAI/);
+  assert.doesNotMatch(buildMessage("BTCUSD", 5, sig).body, /Sesi saat sinyal/);                       // tanpa h1 = seperti v26
+  assert.doesNotMatch(buildMessage("BTCUSD", 5, { type: "hit", name: "TP1", dir: 1, price: 105, ent: 100, sl: 95 }, "", mkH1(90000, 14)).body, /Sesi/);
+});
+test("v27: halaman memuat dua baris sesi di bawah legenda grafik tanpa tombol baru; notifier meneruskan H1; workflow tidak berubah", () => {
+  const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8"), html = rd("index.html");
+  assert.match(html, /id="legend"><\/div><div class="mu" id="sesw"[^>]*><\/div><div class="mu" id="sesu"><\/div>/);
+  assert.match(html, /sessionLines\(h1, Date\.now\(\)\)/); assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.doesNotMatch(html, /<button[^>]*sesi/i);
+  assert.match(rd("crt_notify.mjs"), /buildMessage\(sym, \+T, x\.e, b\.name, h\.k\)/);
+  assert.doesNotMatch(rd("crt-notify.yml"), /SESI|SESSION/);
 });

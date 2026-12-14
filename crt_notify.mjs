@@ -25,7 +25,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runCrt, loadPair, tfName, VERSION } from "./crt_engine.js";
+import { runCrt, loadPair, tfName, VERSION, sessionLines } from "./crt_engine.js";
 // pengait uji: jam virtual untuk tidur (tidak dipakai di produksi)
 const sleep = (ms) => (globalThis.__crtSleep ? globalThis.__crtSleep(ms) : new Promise((r) => setTimeout(r, ms)));
 export { runCrt };
@@ -41,19 +41,22 @@ export function pageLink(sym, T) {
   if (!base) return "";
   return base + (base.includes("?") ? "&" : "?") + `s=${encodeURIComponent(sym)}&tf=${+T}`;
 }
-export function buildMessage(sym, T, e, src = "") {
+// h1 (opsional, v27): candle H1 pair itu; bila ada, notifikasi SINYAL diberi dua baris sesi pasar + keramaian saat candle sinyal tutup (satu WIB, satu UTC).
+export function buildMessage(sym, T, e, src = "", h1 = null) {
   const tf = tfName[T] || "M" + T, side = sideOf(e.dir);
-  const m = _build(sym, T, e, tf, side);
+  let ses = "";
+  if (h1 && h1.length && e.type === "signal") { try { const s = sessionLines(h1, e.t + T * 60000, "Sesi saat sinyal"); ses = s.wib + "\n" + s.utc + "\n"; } catch { /* sesi hanya tambahan; jangan menggagalkan notifikasi */ } }
+  const m = _build(sym, T, e, tf, side, ses);
   const click = pageLink(sym, T); if (click) m.click = click;
   if (src && /CADANGAN/.test(src)) m.body += "\nSumber: " + src;
   return m;
 }
-function _build(sym, T, e, tf, side) {
+function _build(sym, T, e, tf, side, ses = "") {
   if (e.type === "signal") {
     const tps = e.tp.map((q, i) => `TP${i + 1} ${fmt(q)} (${e.R[i]}R)`).join("\n");
     const warn = e.bad ? "⚠ SL SUDAH TERLEWATI: harga sudah melewati ekstrem sweep, JANGAN entry. Indikator tetap menandai sinyal ini dan trade-nya langsung kena SL di candle berikutnya.\n" : "";
     return { title: `${e.bad ? "⚠ " : ""}CRT ${sym} ${tf} · ${side} SNIPER @ ${fmt(e.ent)}`, priority: e.bad ? 3 : 4, tags: e.bad ? ["warning"] : [e.dir === 1 ? "green_circle" : "red_circle", "dart"],
-      body: `${warn}Sweep + reclaim + konfirmasi sniper (range H1 ${fmt(e.rangeLow)} - ${fmt(e.rangeHigh)}).\nENTRY ${fmt(e.ent)} (close candle sinyal)\nSL ${fmt(e.sl)} (ekstrem sweep) | risiko ${fmt(e.risk)}\n${tps}\nBukan saran investasi.` };
+      body: `${warn}Sweep + reclaim + konfirmasi sniper (range H1 ${fmt(e.rangeLow)} - ${fmt(e.rangeHigh)}).\nENTRY ${fmt(e.ent)} (close candle sinyal)\nSL ${fmt(e.sl)} (ekstrem sweep) | risiko ${fmt(e.risk)}\n${tps}\n${ses}Bukan saran investasi.` };
   }
   if (e.name === "SL") {
     const last = e.lastTp ? `${e.lastTp.name} ${fmt(e.lastTp.price)}` : "tidak ada";
@@ -173,7 +176,7 @@ async function main() {
         console.log(`${sym} ${name}: ${b.name}, ${b.k.length} candle (terakhir tutup ${hhmm(lastClose)}${have ? "" : ", BELUM ada candle yang baru tutup"}), H1 ${h.k.length}, ${events.filter((x) => x.type === "signal").length} sinyal di data, ${ev.length} notifikasi baru`);
         if (ev.skipped) console.log(`  ${ev.skipped} sinyal tidak dikirim karena baru terlihat setelah trade-nya selesai (SL/TP3) -> terlambat terdeteksi`);
         for (const x of ev) {
-          const m = buildMessage(sym, +T, x.e, b.name);
+          const m = buildMessage(sym, +T, x.e, b.name, h.k);
           if (x.late) m.body += `\nTERLAMBAT ${x.late} mnt sejak candle tutup: cek harga sekarang di MT5, entry mungkin sudah jauh.`;
           const r = await sendNtfy(m);
           if (r.ok) { state.seen[x.id] = Date.now(); sent++; } else { failed++; console.error("GAGAL kirim:", m.title, "->", r.error); }

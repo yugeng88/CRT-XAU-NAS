@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v26";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v27";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 // mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
 //       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
@@ -77,6 +77,52 @@ export function runCrt(k, h1, cfg = {}) {
     if (longSig || shortSig) reset();
   }
   return { events, range: lastRng, pending: pDir !== 0 ? { dir: pDir, ext: pExt, waitLeft: c.maxWait - (k.length - 1 - pBar) } : null };
+}
+
+// ---------------------------------------------------------------- sesi pasar + keramaian (v27)
+// Sesi dihitung dari jam buka/tutup London dan New York (otomatis ikut jam musim panas/dingin), lalu ditampilkan terpisah dalam WIB (UTC+7) dan UTC.
+//   London = 08:00-16:00 Europe/London, New York = 08:00-17:00 America/New_York. Asia = di luar keduanya (sekitar 05:00-15:00 WIB di musim dingin).
+// Keramaian dihitung dari data broker sendiri (H1 pair itu): rata-rata rentang candle jam itu dibanding rata-rata semua jam. Hanya informasi, BUKAN filter sinyal.
+const SESS_DEF = { london: ["Europe/London", 8, 16], ny: ["America/New_York", 8, 17] };
+const dtfs = {};
+function tzOffset(tz, t) {     // selisih jam lokal terhadap UTC (ms) pada waktu t
+  const f = (dtfs[tz] ||= new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }));
+  const p = {}; for (const x of f.formatToParts(new Date(t))) p[x.type] = +x.value;
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - Math.floor(t / 1000) * 1000;
+}
+function localToUtc(tz, y, mo, d, h) {   // jam dinding lokal -> epoch UTC
+  const w = Date.UTC(y, mo, d, h), t1 = w - tzOffset(tz, w);
+  return w - tzOffset(tz, t1);
+}
+function sessParts(t) {
+  const d0 = new Date(t), y = d0.getUTCFullYear(), mo = d0.getUTCMonth(), d = d0.getUTCDate(), iv = { london: [], ny: [] }, b = [];
+  for (let k = -1; k <= 1; k++) for (const n of Object.keys(SESS_DEF)) {
+    const [tz, o, c] = SESS_DEF[n], a = localToUtc(tz, y, mo, d + k, o), z = localToUtc(tz, y, mo, d + k, c);
+    iv[n].push([a, z]); b.push(a, z);
+  }
+  const inn = (n) => iv[n].some(([a, z]) => t >= a && t < z), L = inn("london"), N = inn("ny");
+  return { name: L && N ? "London+NY" : L ? "London" : N ? "NY" : "Asia", b };
+}
+// Sesi pada waktu t (epoch ms): { name, start, end, next } ; start/end epoch ms, next = nama sesi berikutnya
+export function sessionAt(t) {
+  const { name, b } = sessParts(t), start = Math.max(...b.filter((x) => x <= t)), end = Math.min(...b.filter((x) => x > t));
+  return { name, start, end, next: sessParts(end).name };
+}
+// Profil keramaian per jam UTC dari candle H1: ratio[j] = rata-rata (high-low)/close pada jam j dibanding rata-rata semua candle (null bila < 8 candle).
+export function hourProfile(h1) {
+  const s = new Array(24).fill(0), n = new Array(24).fill(0); let tot = 0, cnt = 0;
+  for (const x of h1 || []) { const r = (x.h - x.l) / x.c; if (!isFinite(r) || !(x.c > 0)) continue; const j = new Date(x.t).getUTCHours(); s[j] += r; n[j]++; tot += r; cnt++; }
+  const avg = cnt ? tot / cnt : 0;
+  return { avg, n, ratio: s.map((v, j) => (n[j] >= 8 && avg > 0 ? v / n[j] / avg : null)) };
+}
+export const busyLabel = (r) => (r == null ? null : r >= 1.2 ? "RAMAI" : r <= 0.8 ? "SEPI" : "NORMAL");
+const p2 = (n) => String(n).padStart(2, "0"), hm = (t, offH) => { const d = new Date(t + offH * 3600000); return p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()); };
+// Dua baris teks terpisah: wib (UTC+7) dan utc. Isi sama, hanya zona waktunya yang berbeda. h1 = candle H1 pair itu (untuk keramaian), t = waktu (epoch ms).
+export function sessionLines(h1, t, prefix = "Sesi sekarang") {
+  const s = sessionAt(t), r = hourProfile(h1).ratio[new Date(t).getUTCHours()], lb = busyLabel(r);
+  const busy = lb ? `${lb} (±${r.toFixed(1).replace(".", ",")}× normal)` : "keramaian: data jam ini kurang";
+  const mk = (off, z) => `${prefix}: ${s.name} · ${busy} · ${hm(s.start, off)}-${hm(s.end, off)} ${z} · berikutnya ${s.next} ${hm(s.end, off)} ${z}`;
+  return { wib: mk(7, "WIB"), utc: mk(0, "UTC"), name: s.name, label: lb, ratio: r };
 }
 
 // ---------------------------------------------------------------- data MT5

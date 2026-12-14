@@ -20,14 +20,14 @@ svg{width:100%;height:auto;display:block}
 <div class="tabs" id="syms"></div>
 <div class="tabs" id="tabs"></div>
 <div class="card" id="status"></div>
-<div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div></div>
+<div class="card"><svg id="ch" viewBox="0 0 700 300"></svg><div class="mu" id="legend"></div><div class="mu" id="sesw" style="margin-top:4px"></div><div class="mu" id="sesu"></div></div>
 <div class="card"><b>Riwayat pada data yang dimuat</b><div id="hist" style="margin-top:6px"></div></div>
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (aturan sama persis dengan indikator Pine CRT Sniper Entry di TradingView/Vela; tambahkan ?mode=tv untuk menyembunyikan sinyal yang SL-nya sudah terlewati, atau ?mode=cancel untuk aturan yang lebih ketat). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v26";
+const PAGE_VERSION = "v27";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
-const { runCrt, loadMt5, loadTwelve, TD_SYM } = E, VERSION = E.VERSION || "lama";
+const { runCrt, loadMt5, loadTwelve, TD_SYM, sessionLines } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
 const SYMS = [["XAUUSD", "XAUUSD", "XAUUSD"], ["NAS100", "NAS100", QS.get("nas") || "NASDAQ"], ["BTCUSD", "BTCUSD", "BTCUSD"]];   // [kunci, label, nama instrumen di aplikasi sinyal]. EA SinyalMT5 mengirim Nasdaq dengan kunci "NASDAQ"; nama simbol broker diatur di input EA
 let SYM = "XAUUSD"; try { const q = localStorage.getItem("crtSym"); if (SYMS.some((x) => x[0] === q)) SYM = q; } catch {}
@@ -72,6 +72,7 @@ function show(k, h1, A) {
   $("status").innerHTML = `<div class="big ${cls}">${st}</div>${dsc}${pend}` + (sg ? `<div class="grid"><div>Entry ${sg.dir === 1 ? "BUY" : "SELL"} <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");
   chart(k, A.range, trade);
   $("legend").textContent = `Chart ${TFS.find((x) => x[0] === T)[1]} · 80 candle terakhir · garis biru = range H1`;
+  if (sessionLines) { const s = sessionLines(h1, Date.now()); $("sesw").textContent = s.wib; $("sesu").textContent = s.utc; }   // v27: sesi pasar + keramaian, dua baris terpisah (WIB dan UTC)
   $("hist").innerHTML = ev.slice(-12).reverse().map((e) => `<div class="row"><span>${wib(e.t + T * 60000)}</span><span class="${e.dir === 1 ? "g" : "r"}">${e.dir === 1 ? "BUY" : "SELL"} ${e.type === "signal" ? "SINYAL @ " + f(e.ent) : e.name + " " + f(e.price)}</span></div>`).join("") || '<span class="mu">Tidak ada kejadian</span>';
 }
 
@@ -120,7 +121,7 @@ async function load() {
     }
     const md = new URLSearchParams(location.search).get("mode"); show(b.k, h.k, runCrt(b.k, h.k, md ? { mode: md } : {}));
     $("src").textContent = `${b.name} · ${b.k.length} candle · diperbarui ${new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" })} WIB`;
-  } catch (e) { $("src").textContent = "Gagal memuat data: " + e.message; $("status").innerHTML = `<div class="big mu">Tidak ada data ${SYM} ${TFS.find((x) => x[0] === T)[1]}</div>`; $("ch").innerHTML = ""; $("legend").textContent = ""; $("hist").innerHTML = ""; }   // jangan tampilkan sisa data pair/TF sebelumnya
+  } catch (e) { $("src").textContent = "Gagal memuat data: " + e.message; $("status").innerHTML = `<div class="big mu">Tidak ada data ${SYM} ${TFS.find((x) => x[0] === T)[1]}</div>`; $("ch").innerHTML = ""; $("legend").textContent = ""; $("sesw").textContent = ""; $("sesu").textContent = ""; $("hist").innerHTML = ""; }   // jangan tampilkan sisa data pair/TF sebelumnya
   busy = false;
 }
 async function checkVer() {      // bandingkan versi yang sedang dipakai dengan file di server (tanpa cache)

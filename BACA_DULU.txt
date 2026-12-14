@@ -1,5 +1,20 @@
-CRT SNIPER v26 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v27 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v27 (14 Des 2026): SESI PASAR + PENANDA RAMAI/SEPI, UNTUK XAUUSD, NAS100 DAN BTCUSD. WIB DAN UTC TERPISAH.
+Halaman: tepat di bawah grafik (di bawah tulisan "Chart ... garis biru = range H1") ada DUA baris teks kecil, tanpa tombol baru:
+ Sesi sekarang: London+NY · RAMAI (±1,5× normal) · 20:00-23:00 WIB · berikutnya NY 23:00 WIB
+ Sesi sekarang: London+NY · RAMAI (±1,5× normal) · 13:00-16:00 UTC · berikutnya NY 16:00 UTC
+Baris pertama = WIB (UTC+7), baris kedua = UTC. Isinya sama, hanya zona waktunya yang beda.
+Notifikasi SINYAL (bukan TP/SL) membawa dua baris yang sama dengan awalan "Sesi saat sinyal" (sesi pada saat candle sinyal tutup), tepat di atas "Bukan saran investasi."
+Sesi (otomatis ikut jam musim panas/dingin London dan New York): London = 08:00-16:00 waktu London, New York = 08:00-17:00 waktu New York. London+NY = saat keduanya buka. Asia = di luar keduanya.
+ Musim dingin (Des-Feb): Asia 05:00-15:00 WIB, London 15:00-20:00, London+NY 20:00-23:00, NY 23:00-05:00 (UTC: 22:00-08:00, 08:00-13:00, 13:00-16:00, 16:00-22:00).
+ Musim panas AS+Eropa (sekitar Apr-Okt): London+NY 19:00-22:00 WIB (12:00-15:00 UTC); minggu peralihan Mar/Okt-Nov bisa selisih 1 jam.
+RAMAI/NORMAL/SEPI dihitung dari data broker Anda sendiri untuk pair yang dibuka (candle H1 yang dimuat, sekitar 999 candle): rata-rata rentang candle (high-low dibagi close) pada jam UTC itu dibanding rata-rata semua jam. RAMAI = 1,2x atau lebih, SEPI = 0,8x atau kurang, selain itu NORMAL. Angka "±1,5×" = rasio itu. Bila jam itu punya kurang dari 8 candle, ditulis "keramaian: data jam ini kurang".
+Karena dihitung per pair, NAS100 (hanya jam bursa) dan BTCUSD (24 jam, akhir pekan ikut) punya profil sendiri, dan jam musim panas ikut benar.
+Contoh emas (17 bulan data Anda): paling ramai 20:00-22:59 WIB (sekitar 1,3-1,5x) dan 08:00 WIB (1,4x); paling sepi 10:00-11:00 WIB dan 03:00 WIB (0,6-0,8x).
+HANYA INFORMASI, bukan filter: hasil CRT di emas tidak konsisten antar sesi (selisih masih dalam kisaran galat), jadi sinyal TIDAK disembunyikan menurut sesi. Mesin sinyal TIDAK diubah dari v25/v26.
+PASANG: unggah index.html dan crt_engine.js BERSAMAAN, ditambah crt_notify.mjs dan test_crt.mjs. crt-notify.yml tidak berubah (tidak perlu variabel baru).
 
 PERUBAHAN v26 (14 Des 2026): KETUK NOTIFIKASI = LANGSUNG BUKA HALAMAN CRT (seperti notifikasi aplikasi sinyal XAUUSD).
 Setiap notifikasi (sinyal, TP, SL) kini membawa tautan klik ntfy ke halaman CRT di GitHub Pages repo ini, langsung ke pair dan timeframe sinyal itu (mis. .../CRT-XAU-NAS/?s=BTCUSD&tf=15). Halaman membaca ?s= dan ?tf= saat dibuka; tampilan tidak berubah (tidak ada tombol atau baris baru).
