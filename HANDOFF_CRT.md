@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v29, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v30, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -97,6 +97,9 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 ## Update 14 Des 2026 (v29)
 - Pengguna minta tampilan tidak membosankan; disetujui paket: kartu status beraksen warna, chip sesi, grafik dengan panah sinyal dan area range H1, tombol pil, riwayat berikon. Tanpa tombol/baris baru. ATURAN tetap: tiap perubahan file naikkan versi.
 - v29: index.html (CSS pil, .ag/.ar, .chp, renderSes, chart(k,rng,trade,sigs), ikon riwayat); crt_engine.js hanya nomor versi + field wibShort/utcShort di sessionLines. Mesin sinyal, notifier, workflow tidak berubah.
+
+## Update 14 Des 2026 (v30)
+- Pengguna kirim logo "GEGER Trading Signal" (PNG 1254x1254 dan 180x180, persegi penuh tanpa transparansi, sudut hitam). v30: apple-touch-icon.png (180), favicon-32.png, icon-512.png dari file besar (LANCZOS) + tiga tag di <head> index.html. Nama ikon di layar utama masih "CRT Sniper" (belum diminta ganti). Tidak ada perubahan logika.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.

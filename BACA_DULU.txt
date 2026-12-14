@@ -1,5 +1,10 @@
-CRT SNIPER v29 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v30 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v30 (14 Des 2026): LOGO APLIKASI GEGER TRADING SIGNAL. Mesin sinyal, notifikasi, workflow dan tampilan halaman TIDAK berubah.
+- Tiga file gambar baru (dibuat dari logo yang Anda kirim): apple-touch-icon.png (180x180, ikon layar utama iPhone), favicon-32.png (ikon tab browser), icon-512.png (cadangan ukuran besar). index.html menautkannya (apple-touch-icon, icon, theme-color).
+- Nama di bawah ikon tetap "CRT Sniper" (judul halaman) karena belum diminta diganti.
+PASANG: unggah index.html, crt_engine.js, crt_notify.mjs, test_crt.mjs DAN ketiga file PNG (apple-touch-icon.png, favicon-32.png, icon-512.png) ke folder yang sama (root repo). Lalu di iPhone: HAPUS ikon lama dari layar utama, buka halaman di Safari (muat ulang), Bagikan > Tambah ke Layar Utama. iPhone menyimpan ikon lama, jadi ikon baru baru tampil setelah ditambah ulang.
 
 PERUBAHAN v29 (14 Des 2026): TAMPILAN HALAMAN LEBIH HIDUP. HANYA index.html + crt_engine.js (nomor versi dan dua field jam singkat). Mesin sinyal, notifikasi, workflow TIDAK berubah. Tidak ada tombol atau baris baru.
 - Kartu status: strip tebal di sisi kiri + latar tipis hijau (BUY) atau merah (SELL), judul diawali panah ▲ / ▼.

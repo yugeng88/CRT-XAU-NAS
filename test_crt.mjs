@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v29", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v30", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v29");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v29"/);
+  assert.equal(VERSION, "v30");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v30"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -588,4 +588,18 @@ test("v29: halaman memakai aksen status, chip sesi, panah sinyal, ikon riwayat; 
   for (const re of [/\.ag\{box-shadow:inset 5px 0 0 var\(--g\)/, /\.ar\{box-shadow:inset 5px 0 0 var\(--r\)/, /function renderSes\(/, /chart\(k, A\.range, trade, sigs\)/, /border-radius:999px/, /"✕"/, /"▼"/]) assert.match(html, re);
   assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.equal((html.match(/<button/g) || []).length, 2);   // hanya dua templat tombol (pair dan timeframe), tidak ada tombol baru
   assert.doesNotMatch(html, /id="modes"/);
+});
+
+// ---- v30: logo aplikasi (ikon layar utama iPhone)
+test("v30: ikon aplikasi ada, ukuran benar, PNG tanpa transparansi, dan ditautkan di index.html", () => {
+  const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url));
+  for (const [f, n] of [["apple-touch-icon.png", 180], ["favicon-32.png", 32], ["icon-512.png", 512]]) {
+    const b = rd(f); assert.equal(b.subarray(1, 4).toString(), "PNG", f);
+    assert.equal(b.readUInt32BE(16), n, f); assert.equal(b.readUInt32BE(20), n, f);       // lebar dan tinggi dari header IHDR
+    assert.notEqual(b[25], 6, f + " tidak boleh RGBA (iOS memberi latar hitam pada transparansi)");   // color type 2 = RGB
+  }
+  const html = rd("index.html").toString("utf8");
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v30">/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v30">/);
+  assert.equal((html.match(/class="tabs"/g) || []).length, 2);
 });
