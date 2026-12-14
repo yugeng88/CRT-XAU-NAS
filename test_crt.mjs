@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v28", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v29", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v28");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v28"/);
+  assert.equal(VERSION, "v29");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v29"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -560,7 +560,7 @@ test("v27: notifikasi SINYAL memuat dua baris sesi (waktu candle sinyal tutup); 
 });
 test("v27: halaman memuat dua baris sesi di bawah legenda grafik tanpa tombol baru; notifier meneruskan H1; workflow tidak berubah", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8"), html = rd("index.html");
-  assert.match(html, /id="legend"><\/div><div class="mu" id="sesw"[^>]*><\/div><div class="mu" id="sesu"><\/div>/);
+  assert.match(html, /id="legend"><\/div><div id="chips"[^>]*><\/div><div class="mu tb" id="sesw"><\/div><div class="mu tb" id="sesu"><\/div>/);
   assert.match(html, /sessionLines\(h1, Date\.now\(\)\)/); assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.doesNotMatch(html, /<button[^>]*sesi/i);
   assert.match(rd("crt_notify.mjs"), /buildMessage\(sym, \+T, x\.e, b\.name, h\.k\)/);
   assert.doesNotMatch(rd("crt-notify.yml"), /SESI|SESSION/);
@@ -575,4 +575,17 @@ test("v28: sesi berikutnya diberi perkiraan RAMAI/NORMAL/SEPI dari rata-rata jam
   assert.equal(b.nextName, "Asia"); assert.ok(b.nextRatio < a.nextRatio);
   assert.equal(sessionLines([], utc("2026-12-14T09:00:00Z")).nextLabel, null);
   assert.match(sessionLines([], utc("2026-12-14T09:00:00Z")).wib, /berikutnya London\+NY 20:00 WIB$/);   // tanpa data: tanpa label
+});
+
+// ---- v29: tampilan lebih hidup (hanya index.html + field jam singkat); mesin sinyal tidak berubah
+test("v29: sessionLines memberi jam singkat WIB dan UTC terpisah untuk tampilan chip", () => {
+  const s = sessionLines(mkH1(100, 14), utc("2026-12-14T14:10:00Z"));
+  assert.equal(s.wibShort, "WIB 20:00-23:00 · berikutnya NY 23:00"); assert.equal(s.utcShort, "UTC 13:00-16:00 · berikutnya NY 16:00");
+  assert.equal(s.nextName, "NY"); assert.ok(s.wib.includes("WIB") && s.utc.includes("UTC"));       // baris penuh untuk notifikasi tetap ada
+});
+test("v29: halaman memakai aksen status, chip sesi, panah sinyal, ikon riwayat; tombol dan baris tidak bertambah", () => {
+  const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  for (const re of [/\.ag\{box-shadow:inset 5px 0 0 var\(--g\)/, /\.ar\{box-shadow:inset 5px 0 0 var\(--r\)/, /function renderSes\(/, /chart\(k, A\.range, trade, sigs\)/, /border-radius:999px/, /"✕"/, /"▼"/]) assert.match(html, re);
+  assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.equal((html.match(/<button/g) || []).length, 2);   // hanya dua templat tombol (pair dan timeframe), tidak ada tombol baru
+  assert.doesNotMatch(html, /id="modes"/);
 });

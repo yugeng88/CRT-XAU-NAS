@@ -1,5 +1,12 @@
-CRT SNIPER v28 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v29 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v29 (14 Des 2026): TAMPILAN HALAMAN LEBIH HIDUP. HANYA index.html + crt_engine.js (nomor versi dan dua field jam singkat). Mesin sinyal, notifikasi, workflow TIDAK berubah. Tidak ada tombol atau baris baru.
+- Kartu status: strip tebal di sisi kiri + latar tipis hijau (BUY) atau merah (SELL), judul diawali panah ▲ / ▼.
+- Grafik: area range H1 berwarna biru tipis, panah kecil di candle sinyal (BUY ▲ di bawah candle, SELL ▼ di atas candle), label ENTRY/SL/TP/H1 berupa blok berwarna.
+- Sesi: tiga chip berwarna (nama sesi, RAMAI/NORMAL/SEPI sekarang dengan angkanya, berikutnya + keramaiannya). Di bawahnya dua baris jam TERPISAH: "WIB 20:00-23:00 · berikutnya NY 23:00" dan "UTC 13:00-16:00 · berikutnya NY 16:00". Isi notifikasi tidak berubah (dua baris penuh WIB dan UTC).
+- Tombol pair dan timeframe berbentuk pil; yang aktif terisi putih. Riwayat memakai ikon ▲ ▼ ✓ ✕: TP hijau, SL merah, sinyal menurut arah. Angka rata (tabular).
+PASANG: unggah index.html dan crt_engine.js BERSAMAAN, ditambah crt_notify.mjs dan test_crt.mjs (nomor versi ikut berubah). crt-notify.yml tidak berubah.
 
 PERUBAHAN v28 (14 Des 2026): SESI BERIKUTNYA JUGA DIBERI TANDA RAMAI/SEPI + NOMOR VERSI DIPERBAIKI.
 CATATAN JUJUR: warna sesi dan info sesi berikutnya sempat dikirim sebagai "v27" tanpa naik nomor versi. v28 menggabungkan keduanya dan menjadi nomor resmi; file v27 yang sudah terunggah tanpa fitur itu akan menampilkan peringatan versi di halaman.

@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v28";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v29";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 // mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
 //       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
@@ -128,7 +128,8 @@ export function sessionLines(h1, t, prefix = "Sesi sekarang") {
   const busy = lb ? `${lb} (±${f1(r)}× normal)` : "keramaian: data jam ini kurang";
   const nxt = nl ? ` ${nl} (±${f1(nr)}×)` : "";
   const mk = (off, z) => `${prefix}: ${s.name} · ${busy} · ${hm(s.start, off)}-${hm(s.end, off)} ${z} · berikutnya ${s.next}${nxt} ${hm(s.end, off)} ${z}`;
-  return { wib: mk(7, "WIB"), utc: mk(0, "UTC"), name: s.name, label: lb, ratio: r, nextName: s.next, nextLabel: nl, nextRatio: nr };
+  const sh = (off, z) => `${z} ${hm(s.start, off)}-${hm(s.end, off)} · berikutnya ${s.next} ${hm(s.end, off)}`;   // v29: versi singkat untuk tampilan halaman
+  return { wib: mk(7, "WIB"), utc: mk(0, "UTC"), wibShort: sh(7, "WIB"), utcShort: sh(0, "UTC"), name: s.name, label: lb, ratio: r, nextName: s.next, nextLabel: nl, nextRatio: nr };
 }
 
 // ---------------------------------------------------------------- data MT5

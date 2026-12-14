@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v28, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v29, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -93,6 +93,10 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 ## Update 14 Des 2026 (v28)
 - Pengguna menegur: perubahan warna v27 dikirim tanpa naik versi. ATURAN: tiap perubahan file naikkan versi (engine VERSION, index PAGE_VERSION, BACA_DULU, HANDOFF, nama zip) dan kirim zip lengkap.
 - v28: sessionLines menambah keramaian sesi berikutnya (rata-rata rasio jam di sesi itu; field nextLabel/nextRatio). index.html: warna nama sesi + RAMAI/SEPI (fungsi warna). Mesin sinyal, workflow tidak berubah.
+
+## Update 14 Des 2026 (v29)
+- Pengguna minta tampilan tidak membosankan; disetujui paket: kartu status beraksen warna, chip sesi, grafik dengan panah sinyal dan area range H1, tombol pil, riwayat berikon. Tanpa tombol/baris baru. ATURAN tetap: tiap perubahan file naikkan versi.
+- v29: index.html (CSS pil, .ag/.ar, .chp, renderSes, chart(k,rng,trade,sigs), ikon riwayat); crt_engine.js hanya nomor versi + field wibShort/utcShort di sessionLines. Mesin sinyal, notifier, workflow tidak berubah.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.
