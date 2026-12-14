@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v30", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v31", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v30");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v30"/);
+  assert.equal(VERSION, "v31");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v31"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -445,11 +445,11 @@ test("v25: tv memberi lebih banyak sinyal daripada cancel, dan tidak pernah SL d
   assert.ok(pine.length >= tv.length);
 });
 
-test("v25: tampilan halaman tetap seperti semula (tanpa baris tombol tambahan); data hanya dari MT5; workflow meneruskan CRT_MODE", () => {
+test("v25: tanpa tombol aturan/sumber data tambahan; data hanya dari MT5; workflow meneruskan CRT_MODE", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   const html = rd("index.html"), yml = rd("crt-notify.yml");
   assert.doesNotMatch(html, /id="modes"/); assert.doesNotMatch(html, /id="srcs"/); assert.doesNotMatch(html, /Coinbase/);
-  assert.equal((html.match(/class="tabs"/g) || []).length, 2);                    // hanya baris pair dan baris timeframe
+  assert.equal((html.match(/id="syms"/g) || []).length, 1); assert.equal((html.match(/id="tabs"/g) || []).length, 1);   // v31: tetap hanya satu baris pair dan satu baris timeframe
   assert.doesNotMatch(rd("crt_engine.js"), /api\.exchange\.coinbase/);
   assert.match(yml, /CRT_MODE: \$\{\{ vars\.CRT_MODE \}\}/); assert.match(rd("crt_notify.mjs"), /process\.env\.CRT_MODE/);
 });
@@ -558,10 +558,10 @@ test("v27: notifikasi SINYAL memuat dua baris sesi (waktu candle sinyal tutup); 
   assert.doesNotMatch(buildMessage("BTCUSD", 5, sig).body, /Sesi saat sinyal/);                       // tanpa h1 = seperti v26
   assert.doesNotMatch(buildMessage("BTCUSD", 5, { type: "hit", name: "TP1", dir: 1, price: 105, ent: 100, sl: 95 }, "", mkH1(90000, 14)).body, /Sesi/);
 });
-test("v27: halaman memuat dua baris sesi di bawah legenda grafik tanpa tombol baru; notifier meneruskan H1; workflow tidak berubah", () => {
+test("v27 (tampilan v31): halaman memuat chip sesi + dua baris WIB/UTC; notifier meneruskan H1; workflow tidak berubah", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8"), html = rd("index.html");
-  assert.match(html, /id="legend"><\/div><div id="chips"[^>]*><\/div><div class="mu tb" id="sesw"><\/div><div class="mu tb" id="sesu"><\/div>/);
-  assert.match(html, /sessionLines\(h1, Date\.now\(\)\)/); assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.doesNotMatch(html, /<button[^>]*sesi/i);
+  assert.match(html, /id="chips"/); assert.match(html, /id="sesw"/); assert.match(html, /id="sesu"/); assert.match(html, /id="legend"/);
+  assert.match(html, /sessionLines\(h1, Date\.now\(\)\)/); assert.doesNotMatch(html, /<button[^>]*sesi/i);
   assert.match(rd("crt_notify.mjs"), /buildMessage\(sym, \+T, x\.e, b\.name, h\.k\)/);
   assert.doesNotMatch(rd("crt-notify.yml"), /SESI|SESSION/);
 });
@@ -583,15 +583,14 @@ test("v29: sessionLines memberi jam singkat WIB dan UTC terpisah untuk tampilan 
   assert.equal(s.wibShort, "WIB 20:00-23:00 · berikutnya NY 23:00"); assert.equal(s.utcShort, "UTC 13:00-16:00 · berikutnya NY 16:00");
   assert.equal(s.nextName, "NY"); assert.ok(s.wib.includes("WIB") && s.utc.includes("UTC"));       // baris penuh untuk notifikasi tetap ada
 });
-test("v29: halaman memakai aksen status, chip sesi, panah sinyal, ikon riwayat; tombol dan baris tidak bertambah", () => {
+test("v29 (tampilan v31): panah sinyal, area range H1, ikon riwayat, chip sesi tetap ada", () => {
   const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
-  for (const re of [/\.ag\{box-shadow:inset 5px 0 0 var\(--g\)/, /\.ar\{box-shadow:inset 5px 0 0 var\(--r\)/, /function renderSes\(/, /chart\(k, A\.range, trade, sigs\)/, /border-radius:999px/, /"✕"/, /"▼"/]) assert.match(html, re);
-  assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.equal((html.match(/<button/g) || []).length, 2);   // hanya dua templat tombol (pair dan timeframe), tidak ada tombol baru
+  for (const re of [/function renderSes\(/, /chart\(k, A\.range, trade, D\.sigs, info && info\.ema\)/, /border-radius:999px/, /"✕"/, /"▼"/, /fill="#5b9cf6" fill-opacity/]) assert.match(html, re);
   assert.doesNotMatch(html, /id="modes"/);
 });
 
 // ---- v30: logo aplikasi (ikon layar utama iPhone)
-test("v30: ikon aplikasi ada, ukuran benar, PNG tanpa transparansi, dan ditautkan di index.html", () => {
+test("v30/v31: ikon aplikasi ada, ukuran benar, PNG tanpa transparansi, dan ditautkan di index.html", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url));
   for (const [f, n] of [["apple-touch-icon.png", 180], ["favicon-32.png", 32], ["icon-512.png", 512]]) {
     const b = rd(f); assert.equal(b.subarray(1, 4).toString(), "PNG", f);
@@ -599,7 +598,59 @@ test("v30: ikon aplikasi ada, ukuran benar, PNG tanpa transparansi, dan ditautka
     assert.notEqual(b[25], 6, f + " tidak boleh RGBA (iOS memberi latar hitam pada transparansi)");   // color type 2 = RGB
   }
   const html = rd("index.html").toString("utf8");
-  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v30">/);
-  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v30">/);
-  assert.equal((html.match(/class="tabs"/g) || []).length, 2);
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v31">/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v31">/);
+});
+
+// ---- v31: tampilan baru (gaya Trading Signal). Mesin sinyal, notifier, workflow TIDAK berubah; yang baru hanya fungsi info untuk tampilan.
+import { emaSeries, rsiLast, atrLast, change24h, calcInfo, tradeStats } from "./crt_engine.js";
+test("v31: EMA/RSI/ATR benar pada contoh hitung tangan", () => {
+  const e = emaSeries([1, 2, 3, 4, 5, 6], 3);                       // seed SMA(1,2,3)=2; a=0.5 -> 3, 4, 5
+  assert.deepEqual(e, [null, null, 2, 3, 4, 5]);
+  assert.equal(emaSeries([1, 2], 3).every((x) => x === null), true);
+  assert.equal(rsiLast(Array.from({ length: 20 }, (_, i) => i + 1), 14), 100);   // naik terus
+  assert.equal(rsiLast(Array.from({ length: 20 }, (_, i) => 20 - i), 14), 0);    // turun terus
+  assert.equal(rsiLast([1, 2, 3], 14), null);
+  // contoh RSI Wilder klasik (Welles Wilder, n=14): 14 perubahan pertama -> RS = rata naik / rata turun
+  const c = [44.34, 44.09, 44.15, 43.61, 44.33, 44.83, 45.10, 45.42, 45.84, 46.08, 45.89, 46.03, 45.61, 46.28, 46.28];
+  assert.ok(Math.abs(rsiLast(c, 14) - 70.53) < 0.1, "RSI " + rsiLast(c, 14));    // nilai acuan pertama buku Wilder/StockCharts ~70,53
+  const k = Array.from({ length: 16 }, (_, i) => ({ t: i, o: 10, h: 12, l: 10, c: 11 }));
+  assert.equal(atrLast(k, 14), 2);                                                // TR selalu 2 -> ATR 2
+  assert.equal(atrLast(k.slice(0, 5), 14), null);
+});
+test("v31: perubahan 24 jam hanya bila ada candle ~24 jam sebelumnya (tanpa celah)", () => {
+  const W = 900000, mk = (n, t0) => Array.from({ length: n }, (_, i) => ({ t: t0 + i * W, o: 100 + i, h: 101 + i, l: 99 + i, c: 100 + i }));
+  const k = mk(200, 0), r = change24h(k, 15);                                     // 200 candle M15 = 50 jam
+  assert.ok(r && Math.abs(r.abs - 96) < 1e-9 && Math.abs(r.pct - (96 / 203) * 100) < 1e-9, JSON.stringify(r));   // 96 candle = 24 jam: close candle ke-199 (299) vs candle ke-103 (203)
+  assert.equal(change24h(mk(50, 0), 15), null);                                   // data kurang dari 24 jam
+  const gap = [...mk(20, 0), ...mk(20, 100 * 3600000)];                           // celah ~100 jam (pasar tutup)
+  assert.equal(change24h(gap, 15), null);
+  assert.equal(change24h([], 15), null);
+});
+test("v31: tradeStats memakai aturan backtest (SL = -1R, TP3 = +R3; trade jalan tidak dihitung)", () => {
+  const sig = (key) => ({ type: "signal", key, R: [1, 2, 3] }), hit = (key, name) => ({ type: "hit", key, name });
+  const ev = [sig("a"), hit("a", "TP1"), hit("a", "TP3"), sig("b"), hit("b", "SL"), sig("c"), hit("c", "TP1"), hit("c", "SL"), sig("d"), hit("d", "TP2")];
+  const s = tradeStats(ev);
+  assert.equal(s.n, 3); assert.equal(s.open, 1); assert.equal(s.wins, 1); assert.equal(s.losses, 2);
+  assert.equal(s.tp1, 2);                                                         // a dan c menyentuh TP sebelum selesai
+  assert.ok(Math.abs(s.winRate - 100 / 3) < 1e-9); assert.equal(s.pf, 3 / 2); assert.equal(s.totalR, 1);
+  assert.equal(s.maxDD, 2);                                                       // +3, 2, 1 -> puncak 3 turun ke 1
+  const e = tradeStats([]); assert.equal(e.n, 0); assert.equal(e.winRate, null); assert.equal(e.pf, null);
+});
+test("v31: mesin sinyal TIDAK berubah dibanding v30 (hasil sama persis pada data MT5 seed, semua TF dan mode)", async () => {
+  const zlib = (await import("node:zlib")).default;
+  const raw = zlib.gunzipSync(fs.readFileSync(new URL("./mt5_seed_xauusd_m5.csv.gz", import.meta.url))).toString();
+  const m5 = raw.trim().split("\n").slice(1).map((l) => { const [t, o, h, lo, c] = l.split(","); return { t: Date.parse(t), o: +o, h: +h, l: +lo, c: +c }; });
+  const aggr = (k, min) => { const w = min * 60000, out = []; for (const x of k) { const b = Math.floor(x.t / w) * w, l = out[out.length - 1]; if (l && l.t === b) { l.h = Math.max(l.h, x.h); l.l = Math.min(l.l, x.l); l.c = x.c; } else out.push({ t: b, o: x.o, h: x.h, l: x.l, c: x.c }); } return out; };
+  const h1 = aggr(m5, 60), crypto = (await import("node:crypto")).default, hs = crypto.createHash("sha256");
+  let n = 0; for (const tf of [5, 15, 30, 60]) for (const mode of ["pine", "tv", "cancel", "extreme"]) { const r = runCrt(tf === 5 ? m5 : aggr(m5, tf), h1, { mode }); n += r.events.length; hs.update(JSON.stringify(r)); }
+  assert.ok(n > 1000, "jumlah event " + n);
+  assert.equal(hs.digest("hex"), "8df58aa066b41caf951c70a5c6a2accfe80055a92220befb8681a127384af3ed", "hasil runCrt berubah dibanding v30");
+});
+test("v31: halaman memuat layar Beranda/Sinyal/Riwayat/Menu, fungsi lama (kunci Twelve, tautan notifikasi, cek versi, mode) tetap ada, tanpa data karangan", () => {
+  const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  for (const id of ["v-home", "v-sig", "v-hist", "v-menu", "px", "status", "quick", "lastsig", "dh", "ch", "sig", "dp", "stats", "hist", "tdkey", "ver", "conn", "src"]) assert.match(html, new RegExp(`id="${id}"`), id);
+  for (const re of [/QS\.get\("s"\)/, /QS\.get\("tf"\)/, /loadTwelve/, /crtTdKey/, /get\("mode"\)/, /function checkVer/, /loadMt5\(BASE, mt5Sym\(\), T, 0\)/, /runCrt\(b\.k, h\.k/]) assert.match(html, re);
+  assert.match(html, /apple-touch-icon\.png\?v=v31/); assert.match(html, /viewport-fit=cover/);
+  assert.doesNotMatch(html, /id="modes"/); assert.doesNotMatch(html, /Coinbase/); assert.doesNotMatch(html, /Win ?Rate[^<]{0,12}70/i); assert.doesNotMatch(html, /Keyakinan/i);   // angka contoh dari mockup tidak boleh ikut
 });

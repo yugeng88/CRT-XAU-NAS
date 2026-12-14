@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v30";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v31";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 // mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
 //       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
@@ -277,4 +277,61 @@ export async function loadPair(base, sym, T, offH, backup = true, opts = {}) {
     }
     throw new Error(e.message + " | cadangan: " + errs.join("; "));
   }
+}
+
+
+// ---------------------------------------------------------------- info tambahan untuk TAMPILAN (v31)
+// Hanya dibaca halaman web (EMA di grafik, ringkasan teknikal, statistik riwayat). TIDAK dipakai mesin sinyal runCrt dan tidak mengubah sinyal/notifikasi.
+export function emaSeries(c, n) {                 // EMA awal = rata-rata n harga pertama (sama seperti TradingView); null sebelum cukup data
+  const out = new Array(c.length).fill(null);
+  if (c.length < n) return out;
+  let e = 0; for (let i = 0; i < n; i++) e += c[i]; e /= n; out[n - 1] = e;
+  const a = 2 / (n + 1);
+  for (let i = n; i < c.length; i++) { e = c[i] * a + e * (1 - a); out[i] = e; }
+  return out;
+}
+export function rsiLast(c, n = 14) {              // RSI Wilder (RMA), nilai candle terakhir
+  if (c.length < n + 1) return null;
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d >= 0) g += d; else l -= d; }
+  g /= n; l /= n;
+  for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + (d > 0 ? d : 0)) / n; l = (l * (n - 1) + (d < 0 ? -d : 0)) / n; }
+  return l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l);
+}
+export function atrLast(k, n = 14) {              // ATR Wilder (RMA) dari true range, nilai candle terakhir
+  if (k.length < n + 1) return null;
+  const tr = (i) => Math.max(k[i].h - k[i].l, Math.abs(k[i].h - k[i - 1].c), Math.abs(k[i].l - k[i - 1].c));
+  let a = 0; for (let i = 1; i <= n; i++) a += tr(i); a /= n;
+  for (let i = n + 1; i < k.length; i++) a = (a * (n - 1) + tr(i)) / n;
+  return a;
+}
+// Perubahan harga close terakhir terhadap close candle sekitar 24 jam sebelumnya. null bila data kurang atau ada celah (pasar tutup) agar tidak menyesatkan.
+export function change24h(k, T) {
+  if (!k || !k.length) return null;
+  const W = +T * 60000, last = k[k.length - 1], want = last.t + W - 86400000;
+  let j = -1; for (let i = k.length - 1; i >= 0; i--) if (k[i].t + W <= want) { j = i; break; }
+  if (j < 0 || want - (k[j].t + W) > Math.max(3 * W, 3600000)) return null;
+  const d = last.c - k[j].c; return { abs: d, pct: (d / k[j].c) * 100 };
+}
+export function calcInfo(k, T) {
+  const c = k.map((x) => x.c), e = [20, 50, 100].map((n) => emaSeries(c, n)), at = (a) => (a.length ? a[a.length - 1] : null);
+  return { ema: e, e20: at(e[0]), e50: at(e[1]), e100: at(e[2]), rsi: rsiLast(c, 14), atr: atrLast(k, 14), chg24: change24h(k, T), close: c.length ? c[c.length - 1] : null };
+}
+// Statistik dari events runCrt pada data yang dimuat. Aturan hitung SAMA dengan backtest.mjs (tahan sampai SL atau TP3: SL = -1R, TP3 = +R3), tanpa spread. Trade yang masih jalan tidak dihitung.
+export function tradeStats(events) {
+  const tr = new Map();
+  for (const e of events) {
+    if (e.type === "signal") tr.set(e.key, { sig: e, hits: [], res: null });
+    else { const x = tr.get(e.key); if (!x) continue; x.hits.push(e.name); if (!x.res && (e.name === "SL" || e.name === "TP3")) x.res = e.name; }
+  }
+  let n = 0, wins = 0, tp1 = 0, gw = 0, gl = 0, cum = 0, peak = 0, dd = 0, open = 0;
+  for (const x of tr.values()) {
+    if (!x.res) { open++; continue; }
+    n++;
+    const r = x.res === "SL" ? -1 : x.sig.R[2];
+    if (r > 0) { wins++; gw += r; } else gl += -r;
+    if (x.hits.some((h) => h.startsWith("TP"))) tp1++;
+    cum += r; peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum);
+  }
+  return { n, open, wins, losses: n - wins, tp1, winRate: n ? (wins / n) * 100 : null, tp1Rate: n ? (tp1 / n) * 100 : null, pf: gl > 0 ? gw / gl : null, totalR: cum, maxDD: dd };
 }

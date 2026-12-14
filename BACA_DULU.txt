@@ -1,5 +1,15 @@
-CRT SNIPER v30 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v31 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v31 (15 Des 2026): TAMPILAN BARU GAYA "TRADING SIGNAL" (dari tiga gambar mockup yang Anda kirim). Mesin sinyal (runCrt), perhitungan, koneksi MT5/VPS, data cadangan, notifikasi ntfy, workflow TIDAK berubah.
+- Bukti mesin tidak berubah: tes membandingkan sidik jari hasil runCrt v30 vs v31 pada data MT5 seed (45.117 event, M5/M15/M30/H1, 4 mode) dan hasilnya sama persis. crt_notify.mjs dan crt-notify.yml tidak diubah isinya (kecuali nomor versi di komentar/tes).
+- Empat layar dengan navigasi bawah: BERANDA (harga close candle terakhir + grafik mini, status sinyal, ringkasan EMA/RSI/ATR/perubahan 24 jam, sesi pasar, sinyal terakhir), SINYAL (grafik dengan EMA20/50/100 + area range H1 + panah sinyal, level Entry/SL/TP1-3, RR dan jarak risiko, tab Analisis / Indikator / Manajemen Risk, tombol Buka di TradingView), RIWAYAT (statistik + filter Semua/Buy/Sell/TP/SL), MENU (koneksi & data, versi, kunci Twelve Data, info notifikasi).
+- Pilihan pair (XAUUSD, NAS100, BTCUSD) dan timeframe (M5, M15, M30, H1) tetap; pil kecil di kanan atas menunjukkan MT5 live / Cadangan / Offline (dari sumber data yang benar-benar berhasil dimuat).
+- Ketuk notifikasi sekarang membuka layar SINYAL di pair dan timeframe sinyal itu (sebelumnya halaman tunggal).
+- Semua angka di halaman dihitung dari candle yang dimuat: tidak ada angka contoh dari mockup. Statistik riwayat memakai aturan backtest.mjs (tahan sampai SL atau TP3: SL = -1R, TP3 = +3R, tanpa spread), hanya trade yang sudah selesai, dan diberi catatan sampel kecil. EMA/RSI/ATR/perubahan 24 jam hanya informasi, TIDAK dipakai mesin sinyal.
+- Sengaja TIDAK dibuat karena tidak ada sumber datanya di aplikasi ini: tab News dan kalender ekonomi, skor "Keyakinan %", win rate/profit factor/drawdown tetap dari mockup, total profit USD, pengaturan lot/risiko, tombol lonceng. Bila ingin berita/kalender, perlu sumber data nyata (mis. API kalender ekonomi) dan itu pekerjaan terpisah.
+- Tes lama yang mengunci tampilan lama (jumlah tombol, urutan elemen) diperbarui untuk tampilan baru; tes mesin, notifier, workflow tidak diubah. Tes baru: EMA/RSI/ATR, perubahan 24 jam, statistik, mesin sama dengan v30, fungsi lama tetap ada.
+PASANG: unggah SEMUA file zip ini ke repo (timpa), terutama index.html + crt_engine.js BERSAMAAN, plus ketiga PNG, crt_notify.mjs, test_crt.mjs. crt-notify.yml tidak berubah. Muat ulang halaman; bila masih tampilan lama, tutup tab lalu buka lagi. Ikon layar utama tidak perlu ditambah ulang.
 
 PERUBAHAN v30 (14 Des 2026): LOGO APLIKASI GEGER TRADING SIGNAL. Mesin sinyal, notifikasi, workflow dan tampilan halaman TIDAK berubah.
 - Tiga file gambar baru (dibuat dari logo yang Anda kirim): apple-touch-icon.png (180x180, ikon layar utama iPhone), favicon-32.png (ikon tab browser), icon-512.png (cadangan ukuran besar). index.html menautkannya (apple-touch-icon, icon, theme-color).

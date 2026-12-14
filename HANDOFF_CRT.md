@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v30, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v31, 15 Des 2026; riwayat lengkap di bawah)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -100,6 +100,14 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 
 ## Update 14 Des 2026 (v30)
 - Pengguna kirim logo "GEGER Trading Signal" (PNG 1254x1254 dan 180x180, persegi penuh tanpa transparansi, sudut hitam). v30: apple-touch-icon.png (180), favicon-32.png, icon-512.png dari file besar (LANCZOS) + tiga tag di <head> index.html. Nama ikon di layar utama masih "CRT Sniper" (belum diminta ganti). Tidak ada perubahan logika.
+
+## Update 15 Des 2026 (v31)
+- Pengguna kirim v30 + tiga gambar mockup (Signal Pro / NASDAQ 100 / Trading Signal Pro) dan minta tampilan diubah seperti itu, konsep final, semua fungsi/strategi/perhitungan/MT5/VPS/notifikasi dipertahankan; pemilihan desain diserahkan ke Claude. Dipilih gaya gambar ketiga ("Trading Signal": kartu kaca navy-ungu, nav bawah) karena datanya paling cocok dengan yang ada di aplikasi.
+- v31: index.html ditulis ulang (4 layar: Beranda, Sinyal, Riwayat, Menu). crt_engine.js: VERSION + fungsi info BARU di akhir file (emaSeries, rsiLast, atrLast, change24h, calcInfo, tradeStats); runCrt dan semua loader TIDAK disentuh (tes sidik jari vs v30, 45.117 event). crt_notify.mjs dan crt-notify.yml isi tidak berubah.
+- ATURAN pengguna tetap: tiap perubahan naikkan versi; kirim zip lengkap; jangan minta tempel kode.
+- Unsur mockup yang SENGAJA tidak dibuat (tidak ada data nyata): News/kalender ekonomi, Keyakinan %, win rate 70% dst. (angka mockup), total profit USD, lot/risiko, lonceng. Pengguna melarang data karangan.
+- Ketuk notifikasi (?s=&tf=) kini membuka layar Sinyal. Aturan bawaan mesin tetap "pine".
+- Pengujian tampilan: Chromium (Playwright) dengan API MT5 palsu dibangun dari data seed emas digeser ke waktu sekarang (hanya untuk uji; NAS100/BTCUSD dibuat dengan skala harga, hanya untuk cek tampilan). Belum diuji dengan MT5/EA asli milik pengguna dan belum dilihat langsung di iPhone Safari.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.
