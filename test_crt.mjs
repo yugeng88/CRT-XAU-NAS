@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v27", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v28", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v27");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v27"/);
+  assert.equal(VERSION, "v28");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v28"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -539,21 +539,21 @@ test("v27: dua baris terpisah WIB dan UTC, isi sama, hanya zona waktu beda; berl
   const t = utc("2026-12-14T14:10:00Z");     // 21:10 WIB
   for (const [sym, base] of [["XAUUSD", 3700], ["NAS100", 25000], ["BTCUSD", 90000]]) {
     const s = sessionLines(mkH1(base, 14), t);
-    assert.match(s.wib, /^Sesi sekarang: London\+NY · RAMAI \(±\d,\d× normal\) · 20:00-23:00 WIB · berikutnya NY 23:00 WIB$/, sym);
-    assert.match(s.utc, /^Sesi sekarang: London\+NY · RAMAI \(±\d,\d× normal\) · 13:00-16:00 UTC · berikutnya NY 16:00 UTC$/, sym);
+    assert.match(s.wib, /^Sesi sekarang: London\+NY · RAMAI \(±\d,\d× normal\) · 20:00-23:00 WIB · berikutnya NY(?: \w+ \(±\d,\d×\))? 23:00 WIB$/, sym);
+    assert.match(s.utc, /^Sesi sekarang: London\+NY · RAMAI \(±\d,\d× normal\) · 13:00-16:00 UTC · berikutnya NY(?: \w+ \(±\d,\d×\))? 16:00 UTC$/, sym);
     assert.doesNotMatch(s.wib, /UTC/); assert.doesNotMatch(s.utc, /WIB/);
   }
   assert.match(sessionLines([], t).wib, /keramaian: data jam ini kurang/);
   const asia = sessionLines(mkH1(100, 14), utc("2026-12-14T03:00:00Z"));          // 10:00 WIB, jam sepi
-  assert.match(asia.wib, /^Sesi sekarang: Asia · SEPI \(±0,\d× normal\) · 05:00-15:00 WIB · berikutnya London 15:00 WIB$/);
-  assert.match(asia.utc, /Asia · SEPI .* · 22:00-08:00 UTC · berikutnya London 08:00 UTC$/);
+  assert.match(asia.wib, /^Sesi sekarang: Asia · SEPI \(±0,\d× normal\) · 05:00-15:00 WIB · berikutnya London(?: \w+ \(±\d,\d×\))? 15:00 WIB$/);
+  assert.match(asia.utc, /Asia · SEPI .* · 22:00-08:00 UTC · berikutnya London(?: \w+ \(±\d,\d×\))? 08:00 UTC$/);
 });
 test("v27: notifikasi SINYAL memuat dua baris sesi (waktu candle sinyal tutup); TP/SL dan panggilan lama tanpa h1 tidak berubah", () => {
   const sig = { type: "signal", t: utc("2026-12-14T13:55:00Z") - 5 * 60000 + 0, dir: 1, ent: 100, sl: 95, risk: 5, tp: [105, 110, 115], R: [1, 2, 3], rangeLow: 98, rangeHigh: 104, bad: false };
   sig.t = utc("2026-12-14T13:55:00Z");        // candle M5 mulai 13:55, tutup 14:00 UTC = 21:00 WIB
   const m = buildMessage("BTCUSD", 5, sig, "", mkH1(90000, 14));
   const lines = m.body.split("\n"), i = lines.findIndex((x) => x.startsWith("Sesi saat sinyal"));
-  assert.ok(i > 0 && lines[i].endsWith("WIB · berikutnya NY 23:00 WIB") && lines[i + 1].endsWith("UTC · berikutnya NY 16:00 UTC") && lines[i + 2] === "Bukan saran investasi.");
+  assert.ok(i > 0 && /berikutnya NY \w+ \(±\d,\d×\) 23:00 WIB$/.test(lines[i]) && /berikutnya NY \w+ \(±\d,\d×\) 16:00 UTC$/.test(lines[i + 1]) && lines[i + 2] === "Bukan saran investasi.");
   assert.match(lines[i], /London\+NY · RAMAI/);
   assert.doesNotMatch(buildMessage("BTCUSD", 5, sig).body, /Sesi saat sinyal/);                       // tanpa h1 = seperti v26
   assert.doesNotMatch(buildMessage("BTCUSD", 5, { type: "hit", name: "TP1", dir: 1, price: 105, ent: 100, sl: 95 }, "", mkH1(90000, 14)).body, /Sesi/);
@@ -564,4 +564,15 @@ test("v27: halaman memuat dua baris sesi di bawah legenda grafik tanpa tombol ba
   assert.match(html, /sessionLines\(h1, Date\.now\(\)\)/); assert.equal((html.match(/class="tabs"/g) || []).length, 2); assert.doesNotMatch(html, /<button[^>]*sesi/i);
   assert.match(rd("crt_notify.mjs"), /buildMessage\(sym, \+T, x\.e, b\.name, h\.k\)/);
   assert.doesNotMatch(rd("crt-notify.yml"), /SESI|SESSION/);
+});
+
+test("v28: sesi berikutnya diberi perkiraan RAMAI/NORMAL/SEPI dari rata-rata jam yang dicakupnya (WIB dan UTC sama)", () => {
+  const h = mkH1(100, 14);     // jam 14 UTC ramai, jam 03 UTC sepi
+  const a = sessionLines(h, utc("2026-12-14T09:00:00Z"));      // London -> berikutnya London+NY (13-16 UTC, mencakup jam 14)
+  assert.equal(a.nextName, "London+NY"); assert.ok(a.nextRatio > 1 && a.nextLabel !== "SEPI");
+  assert.match(a.wib, /berikutnya London\+NY \w+ \(±\d,\d×\) 20:00 WIB$/); assert.match(a.utc, /berikutnya London\+NY \w+ \(±\d,\d×\) 13:00 UTC$/);
+  const b = sessionLines(h, utc("2026-12-14T19:00:00Z"));      // NY -> berikutnya Asia (22-08 UTC, mencakup jam 03 yang sepi)
+  assert.equal(b.nextName, "Asia"); assert.ok(b.nextRatio < a.nextRatio);
+  assert.equal(sessionLines([], utc("2026-12-14T09:00:00Z")).nextLabel, null);
+  assert.match(sessionLines([], utc("2026-12-14T09:00:00Z")).wib, /berikutnya London\+NY 20:00 WIB$/);   // tanpa data: tanpa label
 });

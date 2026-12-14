@@ -25,7 +25,7 @@ svg{width:100%;height:auto;display:block}
 <div class="mu" id="tdkey" style="margin:8px 0;text-decoration:underline;cursor:pointer"></div>
 <div class="mu">Sinyal dihitung dari candle MT5 yang sudah tutup, range = high/low candle H1 sebelumnya (aturan sama persis dengan indikator Pine CRT Sniper Entry di TradingView/Vela; tambahkan ?mode=tv untuk menyembunyikan sinyal yang SL-nya sudah terlewati, atau ?mode=cancel untuk aturan yang lebih ketat). Entry = close candle konfirmasi. Alat bantu analisis, bukan rekomendasi transaksi.</div>
 <script type="module">
-const PAGE_VERSION = "v27";
+const PAGE_VERSION = "v28";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM, sessionLines } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";
@@ -44,6 +44,9 @@ $("syms").innerHTML = SYMS.map(([k, n]) => `<button data-s="${k}">${n}</button>`
 $("syms").onclick = (e) => { const s = e.target.dataset.s; if (s) { SYM = s; try { localStorage.setItem("crtSym", s); } catch {} load(); } };
 $("tabs").onclick = (e) => { const t = e.target.dataset.t; if (t) { T = t; try { localStorage.setItem("crtTf", t); } catch {} load(); } };
 
+// v27 rev2: warna nama sesi dan penanda keramaian (hanya tampilan teks; isi dan hitungan tidak berubah)
+const WARNA = { "London+NY": "#ffd166;font-weight:700", London: "#5b9cf6", NY: "#f272b6", Asia: "#b48cf2", RAMAI: "#ff9f43;font-weight:700", SEPI: "#7d8597;font-weight:700" };
+const warna = (t) => t.replace(/London\+NY|London|NY|Asia|RAMAI|SEPI/g, (m) => `<span style="color:${WARNA[m]}">${m}</span>`);
 function chart(k, rng, trade) {
   const n = Math.min(80, k.length), v = k.slice(-n), W = 700, Hh = 300, pad = 6, cw = (W - 70) / n;
   const lv = [...v.flatMap((x) => [x.h, x.l])]; if (rng) lv.push(rng.h, rng.l); if (trade) lv.push(trade.sl, trade.tp[2], trade.ent);
@@ -72,7 +75,7 @@ function show(k, h1, A) {
   $("status").innerHTML = `<div class="big ${cls}">${st}</div>${dsc}${pend}` + (sg ? `<div class="grid"><div>Entry ${sg.dir === 1 ? "BUY" : "SELL"} <b>${f(sg.ent)}</b></div><div>SL <b class="r">${f(sg.sl)}</b></div>${sg.tp.map((p, i) => `<div>TP${i + 1} <b class="g">${f(p)}</b> <span class="mu">${sg.R[i]}R</span></div>`).join("")}<div class="mu">Sinyal ${wib(sg.t + T * 60000)}</div></div>` : "");
   chart(k, A.range, trade);
   $("legend").textContent = `Chart ${TFS.find((x) => x[0] === T)[1]} · 80 candle terakhir · garis biru = range H1`;
-  if (sessionLines) { const s = sessionLines(h1, Date.now()); $("sesw").textContent = s.wib; $("sesu").textContent = s.utc; }   // v27: sesi pasar + keramaian, dua baris terpisah (WIB dan UTC)
+  if (sessionLines) { const s = sessionLines(h1, Date.now()); $("sesw").innerHTML = warna(s.wib); $("sesu").innerHTML = warna(s.utc); }   // v27: sesi pasar + keramaian, dua baris terpisah (WIB dan UTC)
   $("hist").innerHTML = ev.slice(-12).reverse().map((e) => `<div class="row"><span>${wib(e.t + T * 60000)}</span><span class="${e.dir === 1 ? "g" : "r"}">${e.dir === 1 ? "BUY" : "SELL"} ${e.type === "signal" ? "SINYAL @ " + f(e.ent) : e.name + " " + f(e.price)}</span></div>`).join("") || '<span class="mu">Tidak ada kejadian</span>';
 }
 

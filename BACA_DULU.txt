@@ -1,10 +1,20 @@
-CRT SNIPER v27 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v28 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v28 (14 Des 2026): SESI BERIKUTNYA JUGA DIBERI TANDA RAMAI/SEPI + NOMOR VERSI DIPERBAIKI.
+CATATAN JUJUR: warna sesi dan info sesi berikutnya sempat dikirim sebagai "v27" tanpa naik nomor versi. v28 menggabungkan keduanya dan menjadi nomor resmi; file v27 yang sudah terunggah tanpa fitur itu akan menampilkan peringatan versi di halaman.
+- Dua baris sesi (WIB dan UTC) kini menyebut keramaian sesi BERIKUTNYA, mis.:
+  Sesi sekarang: London · SEPI (±0,7× normal) · 15:00-20:00 WIB · berikutnya London+NY RAMAI (±1,6×) 20:00 WIB
+  Angka sesi berikutnya = rata-rata rasio keramaian semua jam di dalam sesi itu (data broker pair yang dibuka); ambang sama: RAMAI 1,2x atau lebih, SEPI 0,8x atau kurang. Notifikasi sinyal memakai dua baris yang sama.
+- Warna nama sesi di halaman (dikirim kemarin tanpa naik versi, kini tercatat di sini): London+NY kuning, London biru, NY pink, Asia ungu, RAMAI oranye, SEPI abu-abu. Hanya di halaman; notifikasi ntfy tidak bisa berwarna.
+- Aturan baru: setiap perubahan file SELALU menaikkan nomor versi (VERSION di crt_engine.js, PAGE_VERSION di index.html, judul BACA_DULU, HANDOFF, nama zip).
+PASANG: unggah index.html dan crt_engine.js BERSAMAAN, ditambah crt_notify.mjs dan test_crt.mjs. crt-notify.yml tidak berubah.
 
 PERUBAHAN v27 (14 Des 2026): SESI PASAR + PENANDA RAMAI/SEPI, UNTUK XAUUSD, NAS100 DAN BTCUSD. WIB DAN UTC TERPISAH.
 Halaman: tepat di bawah grafik (di bawah tulisan "Chart ... garis biru = range H1") ada DUA baris teks kecil, tanpa tombol baru:
  Sesi sekarang: London+NY · RAMAI (±1,5× normal) · 20:00-23:00 WIB · berikutnya NY 23:00 WIB
  Sesi sekarang: London+NY · RAMAI (±1,5× normal) · 13:00-16:00 UTC · berikutnya NY 16:00 UTC
+Sesi berikutnya diberi perkiraan RAMAI/NORMAL/SEPI (rata-rata rasio semua jam yang dicakup sesi itu, dari data pair yang sama), mis. "berikutnya London+NY RAMAI (±1,7×) 20:00 WIB".
 Baris pertama = WIB (UTC+7), baris kedua = UTC. Isinya sama, hanya zona waktunya yang beda.
 Notifikasi SINYAL (bukan TP/SL) membawa dua baris yang sama dengan awalan "Sesi saat sinyal" (sesi pada saat candle sinyal tutup), tepat di atas "Bukan saran investasi."
 Sesi (otomatis ikut jam musim panas/dingin London dan New York): London = 08:00-16:00 waktu London, New York = 08:00-17:00 waktu New York. London+NY = saat keduanya buka. Asia = di luar keduanya.

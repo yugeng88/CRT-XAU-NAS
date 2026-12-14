@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v27, 6 Des 2026; rev2 workflow malam hari)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v28, 6 Des 2026; rev2 workflow malam hari)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -89,6 +89,10 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 ## Update 14 Des 2026 (v27)
 - Pengguna minta: penanda sesi pasar dan apakah ramai/sepi (mis. XAUUSD jam NY), untuk XAUUSD, NAS100, BTCUSD; format WIB dan UTC dipisah. Syarat lama tetap: tampilan tidak boleh ramai.
 - v27: crt_engine.js + sessionAt/hourProfile/busyLabel/sessionLines (sesi dari jam buka London 08-16 dan NY 08-17 waktu lokal, otomatis DST; ramai/sepi dari rasio rentang candle H1 per jam UTC terhadap rata-rata semua jam, data broker pair itu). index.html: dua baris teks (WIB, UTC) di bawah legenda grafik. crt_notify.mjs: dua baris yang sama di notifikasi SINYAL (buildMessage menerima h1 sebagai argumen ke-5). Mesin sinyal, workflow, tampilan lain TIDAK berubah. Hanya informasi, bukan filter (uji sesi di emas tidak konsisten).
+
+## Update 14 Des 2026 (v28)
+- Pengguna menegur: perubahan warna v27 dikirim tanpa naik versi. ATURAN: tiap perubahan file naikkan versi (engine VERSION, index PAGE_VERSION, BACA_DULU, HANDOFF, nama zip) dan kirim zip lengkap.
+- v28: sessionLines menambah keramaian sesi berikutnya (rata-rata rasio jam di sesi itu; field nextLabel/nextRatio). index.html: warna nama sesi + RAMAI/SEPI (fungsi warna). Mesin sinyal, workflow tidak berubah.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.

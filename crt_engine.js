@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v27";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v28";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 // mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
 //       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
@@ -119,10 +119,16 @@ export const busyLabel = (r) => (r == null ? null : r >= 1.2 ? "RAMAI" : r <= 0.
 const p2 = (n) => String(n).padStart(2, "0"), hm = (t, offH) => { const d = new Date(t + offH * 3600000); return p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()); };
 // Dua baris teks terpisah: wib (UTC+7) dan utc. Isi sama, hanya zona waktunya yang berbeda. h1 = candle H1 pair itu (untuk keramaian), t = waktu (epoch ms).
 export function sessionLines(h1, t, prefix = "Sesi sekarang") {
-  const s = sessionAt(t), r = hourProfile(h1).ratio[new Date(t).getUTCHours()], lb = busyLabel(r);
-  const busy = lb ? `${lb} (±${r.toFixed(1).replace(".", ",")}× normal)` : "keramaian: data jam ini kurang";
-  const mk = (off, z) => `${prefix}: ${s.name} · ${busy} · ${hm(s.start, off)}-${hm(s.end, off)} ${z} · berikutnya ${s.next} ${hm(s.end, off)} ${z}`;
-  return { wib: mk(7, "WIB"), utc: mk(0, "UTC"), name: s.name, label: lb, ratio: r };
+  const s = sessionAt(t), prof = hourProfile(h1), r = prof.ratio[new Date(t).getUTCHours()], lb = busyLabel(r);
+  // v28: keramaian sesi BERIKUTNYA = rata-rata rasio semua jam UTC di dalam sesi itu (jam tanpa data cukup dilewati)
+  const nEnd = sessionAt(s.end).end, rs = [];
+  for (let x = s.end; x < nEnd; x += 3600000) { const v = prof.ratio[new Date(x).getUTCHours()]; if (v != null) rs.push(v); }
+  const nr = rs.length ? rs.reduce((a, c) => a + c, 0) / rs.length : null, nl = busyLabel(nr);
+  const f1 = (v) => v.toFixed(1).replace(".", ",");
+  const busy = lb ? `${lb} (±${f1(r)}× normal)` : "keramaian: data jam ini kurang";
+  const nxt = nl ? ` ${nl} (±${f1(nr)}×)` : "";
+  const mk = (off, z) => `${prefix}: ${s.name} · ${busy} · ${hm(s.start, off)}-${hm(s.end, off)} ${z} · berikutnya ${s.next}${nxt} ${hm(s.end, off)} ${z}`;
+  return { wib: mk(7, "WIB"), utc: mk(0, "UTC"), name: s.name, label: lb, ratio: r, nextName: s.next, nextLabel: nl, nextRatio: nr };
 }
 
 // ---------------------------------------------------------------- data MT5
