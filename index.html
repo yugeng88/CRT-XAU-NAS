@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CRT Sniper</title>
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=v32">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=v32">
-<meta name="theme-color" content="#070b1a" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f3f4fb" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=v33">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=v33">
+<meta name="theme-color" content="#0b0906" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f3ea" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRT Sniper">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{color-scheme:dark;--bg:#070b1a;--card:rgba(20,27,58,.82);--bd:rgba(124,134,255,.22);--tx:#eef0ff;--mu:#8b93b8;--g:#19c58f;--r:#ff4d5e;--b:#5b9cf6;--p:#7a5cff;--am:#ffb020;--glow:#232a78;--sf:var(--sf);--navbg:var(--navbg);--ln:var(--ln);--hl:var(--hl);--hl2:var(--hl2);--sh:var(--sh);--strip:rgba(7,11,26,0);--s-lny:#ffd166;--s-ldn:#5b9cf6;--s-ny:#f272b6;--s-as:#b48cf2;--s-busy:#ff9f43;--s-quiet:#7d8597;--s-norm:#8a90a0}
-@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f4fb;--card:rgba(255,255,255,.92);--bd:rgba(90,99,200,.26);--tx:#151a3a;--mu:#5b6290;--g:#0f9d63;--r:#d23c3c;--b:#2f6fe0;--p:#5a3fe0;--am:#b7791f;--glow:#d5d9ff;--sf:rgba(255,255,255,.8);--navbg:rgba(255,255,255,.95);--ln:rgba(90,99,200,.16);--hl:rgba(90,99,200,.08);--hl2:rgba(90,99,200,.04);--sh:rgba(60,70,140,.14);--strip:#1b2150;--s-lny:#a8740a;--s-ldn:#2f6fe0;--s-ny:#c2297f;--s-as:#7a4fd1;--s-busy:#c2570a;--s-quiet:#5b6290;--s-norm:#6a708f}}
+:root{color-scheme:dark;--bg:#0b0906;--card:rgba(30,23,12,.88);--bd:rgba(214,172,82,.26);--tx:#f6efe0;--mu:#a89c82;--g:#4cc38a;--r:#e5604d;--b:#f0c060;--p:#d9a441;--am:#f0b43a;--glow:#3a2a10;--sf:rgba(30,23,12,.7);--navbg:#1e170c;--ln:rgba(214,172,82,.16);--hl:rgba(255,235,190,.07);--hl2:rgba(255,235,190,.03);--sh:rgba(0,0,0,.4);--strip:rgba(11,9,6,0);--ac-a:#b8821f;--ac-b:#e0b34a;--on-acc:#1a1204;--acg:214,172,82;--brand-a:#f5d58a;--brand-b:#fff4d6;--brand-c:#e0a93c;--s-lny:#ffd166;--s-ldn:#5b9cf6;--s-ny:#f272b6;--s-as:#b48cf2;--s-busy:#ff9f43;--s-quiet:#7d8597;--s-norm:#8a90a0}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f7f3ea;--card:rgba(255,253,248,.94);--bd:rgba(160,120,40,.30);--tx:#1f1a10;--mu:#6f6652;--g:#0f9d63;--r:#d23c3c;--b:#8a5e0a;--p:#b8821f;--am:#b7791f;--glow:#efe3c4;--sf:rgba(255,253,248,.85);--navbg:#fffdf8;--ln:rgba(160,120,40,.2);--hl:rgba(140,105,30,.08);--hl2:rgba(140,105,30,.04);--sh:rgba(90,70,20,.14);--strip:#221a0c;--ac-a:#e0a92e;--ac-b:#f2c75a;--on-acc:#231905;--acg:184,130,31;--brand-a:#8a5e0a;--brand-b:#3a2a08;--brand-c:#b8821f;--s-lny:#a8740a;--s-ldn:#2f6fe0;--s-ny:#c2297f;--s-as:#7a4fd1;--s-busy:#c2570a;--s-quiet:#5b6290;--s-norm:#6a708f}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0 auto;max-width:520px;color:var(--tx);font:15px/1.45 -apple-system,system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));min-height:100vh;}
@@ -20,7 +20,7 @@ body{margin:0 auto;max-width:520px;color:var(--tx);font:15px/1.45 -apple-system,
 button{font:inherit;color:inherit;cursor:pointer}
 .top{display:flex;align-items:center;gap:10px}
 .top img{width:36px;height:36px;border-radius:9px}
-.top h1{font-size:20px;font-weight:700;margin:0;flex:1;letter-spacing:.2px}
+.top h1{font-size:20px;font-weight:700;margin:0;flex:1;letter-spacing:.2px;background:linear-gradient(90deg,var(--brand-a),var(--brand-b) 45%,var(--brand-c));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--hl);border:1px solid var(--bd)}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--mu);display:inline-block}
 .pill.ok i{background:var(--g);box-shadow:0 0 8px var(--g)}.pill.warn i{background:var(--am)}.pill.bad i{background:var(--r)}
@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .syms button.on{border-color:var(--ac);color:var(--tx);box-shadow:0 0 14px -2px var(--ac),inset 0 0 12px -6px var(--ac)}
 .tfs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .tfs button{padding:8px 0;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);font-weight:600}
-.tfs button.on{background:linear-gradient(135deg,#6a4cff,#8a6cff);border-color:transparent;color:#fff;box-shadow:0 0 14px rgba(122,92,255,.55)}
+.tfs button.on{background:linear-gradient(135deg,var(--ac-a),var(--ac-b));border-color:transparent;color:var(--on-acc);box-shadow:0 0 14px rgba(var(--acg),.5)}
 .card:empty{display:none}.view{display:none}.view.on{display:block}
 .px .nm{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .px .t1{font-size:22px;font-weight:700}.px .big{font-size:38px;font-weight:700;letter-spacing:.3px;margin-top:4px}
@@ -58,21 +58,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lv div{padding:8px 10px;border-right:1px solid var(--ln);border-bottom:1px solid var(--ln)}.lv div:nth-child(3n){border-right:0}.lv div:nth-last-child(-n+3){border-bottom:0}
 .lv small{display:block;color:var(--mu);font-size:11.5px}.lv b{font-size:15px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:10px}
-.seg button{background:var(--sf);border:0;padding:9px 4px;font-size:13px;color:var(--mu);font-weight:600}.seg button.on{background:linear-gradient(135deg,#6a4cff,#8a6cff);color:#fff}
+.seg button{background:var(--sf);border:0;padding:9px 4px;font-size:13px;color:var(--mu);font-weight:600}.seg button.on{background:linear-gradient(135deg,var(--ac-a),var(--ac-b));color:var(--on-acc)}
 .chk{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13.5px}.chk b.d{flex:none;width:18px;text-align:center}
 .stg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stg div{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--hl2)}.stg small{display:block;color:var(--mu);font-size:12px}.stg b{font-size:22px}
-.flt{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.flt button{padding:5px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);font-size:13px;font-weight:600}.flt button.on{background:linear-gradient(135deg,#6a4cff,#8a6cff);color:#fff;border-color:transparent}
+.flt{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.flt button{padding:5px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);font-size:13px;font-weight:600}.flt button.on{background:linear-gradient(135deg,var(--ac-a),var(--ac-b));color:var(--on-acc);border-color:transparent}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--ln);font-size:13.5px}.hrow:first-child{border-top:0}
-.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#6a4cff,#8a6cff);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 0 18px rgba(122,92,255,.5)}
-.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 60%,transparent);z-index:5}
-.nav>div{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:496px;background:var(--navbg);border:1px solid var(--bd);border-radius:20px;padding:4px;backdrop-filter:blur(10px)}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,var(--ac-a),var(--ac-b));color:var(--on-acc);font-weight:700;text-decoration:none;box-shadow:0 0 18px rgba(var(--acg),.5)}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);z-index:5}
+.nav>div{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:496px;background:var(--navbg);border:1px solid var(--bd);border-radius:20px;padding:4px}
 .nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border-radius:16px;color:var(--mu);font-size:11.5px}
 .nav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nav button.on{color:#fff;background:linear-gradient(135deg,rgba(106,76,255,.9),rgba(138,108,255,.9));box-shadow:0 0 14px rgba(122,92,255,.5)}
+.nav button.on{color:var(--on-acc);background:linear-gradient(135deg,var(--ac-a),var(--ac-b));box-shadow:0 0 14px rgba(var(--acg),.5)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 120% 60% at 50% -10%,var(--glow) 0%,transparent 60%),var(--bg)}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:60;pointer-events:none;background:linear-gradient(180deg,var(--strip) 65%,transparent)}
+.nav::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;pointer-events:none;background:linear-gradient(180deg,transparent,var(--bg))}
 </style></head><body>
-<div class="top"><img src="apple-touch-icon.png?v=v32" alt=""><h1 id="ttl">CRT Sniper</h1><span class="pill" id="conn"><i></i><span>Memuat…</span></span></div>
+<div class="top"><img src="apple-touch-icon.png?v=v33" alt=""><h1 id="ttl">CRT Sniper</h1><span class="pill" id="conn"><i></i><span>Memuat…</span></span></div>
 <div class="mu" id="src">Memuat…</div>
 <div id="ctl"><div class="syms" id="syms"></div><div class="tfs" id="tabs"></div></div>
 
@@ -114,7 +115,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 </div></div>
 
 <script type="module">
-const PAGE_VERSION = "v32";
+const PAGE_VERSION = "v33";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM, sessionLines, calcInfo, tradeStats } = E, VERSION = E.VERSION || "lama";
 const QS = new URLSearchParams(location.search), BASE = QS.get("mt5") || "https://sinyal-xauusd.vercel.app";

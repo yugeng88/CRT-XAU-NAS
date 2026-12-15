@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v32, 16 Des 2026; riwayat lengkap di bawah)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v33, 16 Des 2026; riwayat lengkap di bawah)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -111,6 +111,9 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 
 ## Update 16 Des 2026 (v32)
 - Pengguna minta: tema CRT mengikuti sistem (gelap/terang) seperti aplikasi sinyal, dan pita atas (jam/baterai) diperbaiki di kedua aplikasi. v32: palet berbasis token + blok prefers-color-scheme:light; lapisan latar tetap (body::before) + pita status memudar (body::after, hanya terlihat di mode terang); meta status-bar black-translucent; backdrop-filter kartu dibuang. Mesin sinyal, notifier, workflow tidak berubah. Aplikasi sinyal ikut dinaikkan ke v19.49 dengan tampilan gaya CRT.
+
+## Update 16 Des 2026 (v33)
+- Koreksi pengguna: kedua aplikasi bertema seperti aplikasi sinyal (Emas Klasik/krem-emas, otomatis), nav bawah gaya CRT, tampilan seperti sinyal, cara kerja halaman seperti CRT (bukan mesin). v33: palet CRT diganti token tema sinyal; nav opak tanpa blur. Sinyal ikut ke v19.51 (tema asli dikembalikan, nav gaya CRT).
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.
