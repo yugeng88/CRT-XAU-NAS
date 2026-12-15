@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v31", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v32", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v31");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v31"/);
+  assert.equal(VERSION, "v32");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v32"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -598,8 +598,8 @@ test("v30/v31: ikon aplikasi ada, ukuran benar, PNG tanpa transparansi, dan dita
     assert.notEqual(b[25], 6, f + " tidak boleh RGBA (iOS memberi latar hitam pada transparansi)");   // color type 2 = RGB
   }
   const html = rd("index.html").toString("utf8");
-  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v31">/);
-  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v31">/);
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v32">/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v32">/);
 });
 
 // ---- v31: tampilan baru (gaya Trading Signal). Mesin sinyal, notifier, workflow TIDAK berubah; yang baru hanya fungsi info untuk tampilan.
@@ -651,6 +651,6 @@ test("v31: halaman memuat layar Beranda/Sinyal/Riwayat/Menu, fungsi lama (kunci 
   const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
   for (const id of ["v-home", "v-sig", "v-hist", "v-menu", "px", "status", "quick", "lastsig", "dh", "ch", "sig", "dp", "stats", "hist", "tdkey", "ver", "conn", "src"]) assert.match(html, new RegExp(`id="${id}"`), id);
   for (const re of [/QS\.get\("s"\)/, /QS\.get\("tf"\)/, /loadTwelve/, /crtTdKey/, /get\("mode"\)/, /function checkVer/, /loadMt5\(BASE, mt5Sym\(\), T, 0\)/, /runCrt\(b\.k, h\.k/]) assert.match(html, re);
-  assert.match(html, /apple-touch-icon\.png\?v=v31/); assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /apple-touch-icon\.png\?v=v32/); assert.match(html, /viewport-fit=cover/);
   assert.doesNotMatch(html, /id="modes"/); assert.doesNotMatch(html, /Coinbase/); assert.doesNotMatch(html, /Win ?Rate[^<]{0,12}70/i); assert.doesNotMatch(html, /Keyakinan/i);   // angka contoh dari mockup tidak boleh ikut
 });

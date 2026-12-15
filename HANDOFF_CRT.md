@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v31, 15 Des 2026; riwayat lengkap di bawah)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v32, 16 Des 2026; riwayat lengkap di bawah)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -108,6 +108,9 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 - Unsur mockup yang SENGAJA tidak dibuat (tidak ada data nyata): News/kalender ekonomi, Keyakinan %, win rate 70% dst. (angka mockup), total profit USD, lot/risiko, lonceng. Pengguna melarang data karangan.
 - Ketuk notifikasi (?s=&tf=) kini membuka layar Sinyal. Aturan bawaan mesin tetap "pine".
 - Pengujian tampilan: Chromium (Playwright) dengan API MT5 palsu dibangun dari data seed emas digeser ke waktu sekarang (hanya untuk uji; NAS100/BTCUSD dibuat dengan skala harga, hanya untuk cek tampilan). Belum diuji dengan MT5/EA asli milik pengguna dan belum dilihat langsung di iPhone Safari.
+
+## Update 16 Des 2026 (v32)
+- Pengguna minta: tema CRT mengikuti sistem (gelap/terang) seperti aplikasi sinyal, dan pita atas (jam/baterai) diperbaiki di kedua aplikasi. v32: palet berbasis token + blok prefers-color-scheme:light; lapisan latar tetap (body::before) + pita status memudar (body::after, hanya terlihat di mode terang); meta status-bar black-translucent; backdrop-filter kartu dibuang. Mesin sinyal, notifier, workflow tidak berubah. Aplikasi sinyal ikut dinaikkan ke v19.49 dengan tampilan gaya CRT.
 
 ## Langkah berikutnya (urut)
 0. (v21 rev2) Unggah crt-notify.yml lewat link upload di atas; cek Actions: run berjudul "CRT Notifier", ada run "in progress" terus-menerus, dan sinyal baru masuk ke ntfy sekitar 1 menit setelah candle tutup. Senin: cek data MT5 emas/NAS100.

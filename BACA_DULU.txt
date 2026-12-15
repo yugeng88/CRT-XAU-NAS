@@ -1,5 +1,12 @@
-CRT SNIPER v31 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v32 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v32 (16 Des 2026): TEMA GELAP/TERANG OTOMATIS + PITA ATAS (JAM/BATERAI) DIPERBAIKI. Mesin sinyal, data MT5, notifikasi, workflow, tata letak TIDAK berubah.
+- Tema: halaman mengikuti pengaturan iPhone (gelap atau terang) secara otomatis, seperti aplikasi sinyal. Semua warna kini lewat token; warna sesi memakai versi lebih gelap di mode terang.
+- Pita atas: lapisan latar kini tetap di seluruh layar (sampai area jam/baterai), jadi tidak ada lagi garis/pita gelap di atas judul. Efek blur di kartu dibuang. Ditambah meta layar penuh iPhone (status bar transparan). Di mode terang, area jam diberi pita navy tipis yang memudar agar jam tetap terbaca.
+- Catatan: agar meta layar penuh berlaku, HAPUS ikon lama dari layar utama lalu Tambah ke Layar Utama lagi dari Safari.
+- Belum dilihat langsung di iPhone; diuji lewat tes kode saja.
+PASANG: unggah SEMUA file zip ini ke repo (timpa). crt-notify.yml tidak berubah.
 
 PERUBAHAN v31 (15 Des 2026): TAMPILAN BARU GAYA "TRADING SIGNAL" (dari tiga gambar mockup yang Anda kirim). Mesin sinyal (runCrt), perhitungan, koneksi MT5/VPS, data cadangan, notifikasi ntfy, workflow TIDAK berubah.
 - Bukti mesin tidak berubah: tes membandingkan sidik jari hasil runCrt v30 vs v31 pada data MT5 seed (45.117 event, M5/M15/M30/H1, 4 mode) dan hasilnya sama persis. crt_notify.mjs dan crt-notify.yml tidak diubah isinya (kecuali nomor versi di komentar/tes).
