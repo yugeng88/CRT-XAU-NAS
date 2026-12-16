@@ -1,5 +1,9 @@
-CRT SNIPER v33 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v34 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v34 (16 Des 2026): IKON BARU (GEGER emas-hitam, mahkota). Hanya berkas ikon (apple-touch-icon.png 180, favicon-32.png, icon-512.png) dan nomor versi; mesin sinyal, data MT5, notifikasi, workflow, tampilan, dan cara kerja halaman TIDAK berubah.
+- Agar ikon layar utama iPhone berganti: hapus ikon lama lalu Tambah ke Layar Utama lagi dari Safari.
+PASANG: unggah SEMUA file zip ini ke repo (timpa). crt-notify.yml tidak berubah.
 
 PERUBAHAN v33 (16 Des 2026): TEMA SAMA DENGAN APLIKASI SINYAL (Emas Klasik gelap / krem-emas terang, otomatis mengikuti iPhone) + NAV BAWAH OPAK. Mesin sinyal, data MT5, notifikasi, workflow, tata letak/cara kerja halaman TIDAK berubah.
 - Warna navy-ungu v32 diganti palet sinyal: latar cokelat gelap/krem, tombol aktif emas, judul bergradien emas. Warna sesi dan warna grafik semantik (hijau/merah/EMA) tetap.
