@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v34";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v35";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 // mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
 //       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
@@ -324,14 +324,15 @@ export function tradeStats(events) {
     if (e.type === "signal") tr.set(e.key, { sig: e, hits: [], res: null });
     else { const x = tr.get(e.key); if (!x) continue; x.hits.push(e.name); if (!x.res && (e.name === "SL" || e.name === "TP3")) x.res = e.name; }
   }
-  let n = 0, wins = 0, tp1 = 0, gw = 0, gl = 0, cum = 0, peak = 0, dd = 0, open = 0;
+  let n = 0, wins = 0, tp1 = 0, tp2 = 0, gw = 0, gl = 0, cum = 0, peak = 0, dd = 0, open = 0;
   for (const x of tr.values()) {
     if (!x.res) { open++; continue; }
     n++;
     const r = x.res === "SL" ? -1 : x.sig.R[2];
     if (r > 0) { wins++; gw += r; } else gl += -r;
     if (x.hits.some((h) => h.startsWith("TP"))) tp1++;
+    if (x.hits.some((h) => h === "TP2" || h === "TP3")) tp2++;               // win rate dihitung bila minimal TP2 tercapai (walau akhirnya SL)
     cum += r; peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum);
   }
-  return { n, open, wins, losses: n - wins, tp1, winRate: n ? (wins / n) * 100 : null, tp1Rate: n ? (tp1 / n) * 100 : null, pf: gl > 0 ? gw / gl : null, totalR: cum, maxDD: dd };
+  return { n, open, wins, losses: n - wins, tp1, tp2, winRate: n ? (tp2 / n) * 100 : null, winRateTP3: n ? (wins / n) * 100 : null, tp1Rate: n ? (tp1 / n) * 100 : null, pf: gl > 0 ? gw / gl : null, totalR: cum, maxDD: dd };
 }

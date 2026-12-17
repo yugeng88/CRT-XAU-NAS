@@ -351,12 +351,12 @@ test("BTCUSD: MT5 memakai kunci BTCUSD apa adanya; MT5 gagal -> Yahoo BTC-USD, T
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v34", () => {
+test("BTCUSD: target bawaan notifier, pilihan pair di halaman web, versi sinkron v35", () => {
   const rd = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
   assert.match(rd("crt_notify.mjs"), /BTCUSD:5,BTCUSD:15,BTCUSD:30,BTCUSD:60/);
   assert.match(rd("index.html"), /\["BTCUSD", "BTCUSD", "BTCUSD"\]/);
-  assert.equal(VERSION, "v34");
-  assert.match(rd("index.html"), /const PAGE_VERSION = "v34"/);
+  assert.equal(VERSION, "v35");
+  assert.match(rd("index.html"), /const PAGE_VERSION = "v35"/);
 });
 
 // ---- v19: sinyal yang baru terlihat setelah selesai tidak dikirim; sinyal telat diberi tanda
@@ -598,8 +598,8 @@ test("v30/v31: ikon aplikasi ada, ukuran benar, PNG tanpa transparansi, dan dita
     assert.notEqual(b[25], 6, f + " tidak boleh RGBA (iOS memberi latar hitam pada transparansi)");   // color type 2 = RGB
   }
   const html = rd("index.html").toString("utf8");
-  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v34">/);
-  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v34">/);
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon\.png\?v=v35">/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="favicon-32\.png\?v=v35">/);
 });
 
 // ---- v31: tampilan baru (gaya Trading Signal). Mesin sinyal, notifier, workflow TIDAK berubah; yang baru hanya fungsi info untuk tampilan.
@@ -633,8 +633,10 @@ test("v31: tradeStats memakai aturan backtest (SL = -1R, TP3 = +R3; trade jalan 
   const s = tradeStats(ev);
   assert.equal(s.n, 3); assert.equal(s.open, 1); assert.equal(s.wins, 1); assert.equal(s.losses, 2);
   assert.equal(s.tp1, 2);                                                         // a dan c menyentuh TP sebelum selesai
-  assert.ok(Math.abs(s.winRate - 100 / 3) < 1e-9); assert.equal(s.pf, 3 / 2); assert.equal(s.totalR, 1);
+  assert.ok(Math.abs(s.winRate - 100 / 3) < 1e-9); assert.equal(s.tp2, 1); assert.equal(s.pf, 3 / 2); assert.equal(s.totalR, 1);
   assert.equal(s.maxDD, 2);                                                       // +3, 2, 1 -> puncak 3 turun ke 1
+  const ev2 = [sig("a"), hit("a", "TP1"), hit("a", "TP2"), hit("a", "SL"), sig("b"), hit("b", "TP1"), hit("b", "SL")];
+  const s2 = tradeStats(ev2); assert.equal(s2.n, 2); assert.equal(s2.tp2, 1); assert.equal(s2.winRate, 50); assert.equal(s2.winRateTP3, 0);   // win rate = minimal TP2
   const e = tradeStats([]); assert.equal(e.n, 0); assert.equal(e.winRate, null); assert.equal(e.pf, null);
 });
 test("v31: mesin sinyal TIDAK berubah dibanding v30 (hasil sama persis pada data MT5 seed, semua TF dan mode)", async () => {
@@ -651,6 +653,6 @@ test("v31: halaman memuat layar Beranda/Sinyal/Riwayat/Menu, fungsi lama (kunci 
   const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
   for (const id of ["v-home", "v-sig", "v-hist", "v-menu", "px", "status", "quick", "lastsig", "dh", "ch", "sig", "dp", "stats", "hist", "tdkey", "ver", "conn", "src"]) assert.match(html, new RegExp(`id="${id}"`), id);
   for (const re of [/QS\.get\("s"\)/, /QS\.get\("tf"\)/, /loadTwelve/, /crtTdKey/, /get\("mode"\)/, /function checkVer/, /loadMt5\(BASE, mt5Sym\(\), T, 0\)/, /runCrt\(b\.k, h\.k/]) assert.match(html, re);
-  assert.match(html, /apple-touch-icon\.png\?v=v34/); assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /apple-touch-icon\.png\?v=v35/); assert.match(html, /viewport-fit=cover/);
   assert.doesNotMatch(html, /id="modes"/); assert.doesNotMatch(html, /Coinbase/); assert.doesNotMatch(html, /Win ?Rate[^<]{0,12}70/i); assert.doesNotMatch(html, /Keyakinan/i);   // angka contoh dari mockup tidak boleh ikut
 });

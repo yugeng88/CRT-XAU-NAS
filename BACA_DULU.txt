@@ -1,5 +1,8 @@
-CRT SNIPER v34 - halaman web + notifikasi ntfy (iPhone)
+CRT SNIPER v35 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
+
+PERUBAHAN v35 (17 Des 2026): WIN RATE MINIMAL TP2. Kartu Statistik: win rate kini menghitung trade yang minimal mencapai TP2 (walau akhirnya SL). Profit factor dan max drawdown tetap (tahan sampai SL atau TP3). Mesin sinyal, notifikasi, dan workflow TIDAK berubah.
+PASANG: unggah SEMUA file zip ini ke repo (timpa). crt-notify.yml tidak berubah.
 
 PERUBAHAN v34 (16 Des 2026): IKON BARU (GEGER emas-hitam, mahkota). Hanya berkas ikon (apple-touch-icon.png 180, favicon-32.png, icon-512.png) dan nomor versi; mesin sinyal, data MT5, notifikasi, workflow, tampilan, dan cara kerja halaman TIDAK berubah.
 - Agar ikon layar utama iPhone berganti: hapus ikon lama lalu Tambah ke Layar Utama lagi dari Safari.

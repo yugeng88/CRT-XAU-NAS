@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v34, 16 Des 2026; riwayat lengkap di bawah)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v35, 17 Des 2026; riwayat lengkap di bawah)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -114,6 +114,9 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 
 ## Update 16 Des 2026 (v33)
 - Koreksi pengguna: kedua aplikasi bertema seperti aplikasi sinyal (Emas Klasik/krem-emas, otomatis), nav bawah gaya CRT, tampilan seperti sinyal, cara kerja halaman seperti CRT (bukan mesin). v33: palet CRT diganti token tema sinyal; nav opak tanpa blur. Sinyal ikut ke v19.51 (tema asli dikembalikan, nav gaya CRT).
+
+## Update 17 Des 2026 (v35)
+- Win rate di kartu Statistik = trade selesai yang minimal menyentuh TP2 (tradeStats: tp2, winRate; winRateTP3 menyimpan hitungan lama). PF dan max DD tidak berubah.
 
 ## Update 16 Des 2026 (v34)
 - Ikon diganti dengan ikon GEGER baru yang diunggah pengguna (emas-hitam, mahkota); sinyal ikut ke v19.54 (ikon yang sama, kalender news 1 bulan high+medium, kartu Statistik gaya CRT).
