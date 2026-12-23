@@ -139,6 +139,8 @@ async function main() {
   try { cfg = JSON.parse(process.env.CRT_CFG || "{}"); } catch { console.error("CRT_CFG bukan JSON yang valid, diabaikan"); }
   if (process.env.CRT_MODE) cfg.mode = process.env.CRT_MODE.trim().toLowerCase();
   const base = (process.env.MT5_URL || "https://sinyal-xauusd.vercel.app").replace(/\/+$/, "");
+  // v36: bila MT5_URL menunjuk server sendiri (VPS), notifikasi membuka halaman CRT di server itu
+  if (!process.env.PAGE_URL && base.startsWith("http://")) process.env.PAGE_URL = base + "/crt/";
   const offH = process.env.MT5_OFF || 0;
   let mt5Map = {};
   try { mt5Map = JSON.parse(process.env.MT5_MAP || "{}"); } catch { console.error("MT5_MAP bukan JSON yang valid, diabaikan"); }

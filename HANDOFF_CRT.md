@@ -1,4 +1,4 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v35, 17 Des 2026; riwayat lengkap di bawah)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v36, 23 Des 2026; riwayat lengkap di bawah)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
 
@@ -154,3 +154,6 @@ else if pendingDirection == -1 and bar_index > pendingBar and high > pendingExtr
 ## v20 (5 Des 2026): pair BTCUSD
 - Permintaan pengguna: tambah BTCUSD ke aplikasi sinyal, EA SinyalMT5, dan CRT. crt_engine.js: YAHOO_SYM.BTCUSD = ["BTC-USD"]; TD_SYM tanpa BTCUSD (hemat jatah Twelve); MT5_KEY tanpa pemetaan (EA v1.10 mengirim kunci "BTCUSD"). index.html: tombol ketiga. crt_notify.mjs: TARGETS bawaan 12. 34 tes.
 - Belum diverifikasi: nama simbol broker untuk Bitcoin (input SimbolBTC di EA), spread/lot BTC di broker pengguna, perilaku mesin CRT pada data BTC (tidak ada backtest; data seed hanya XAUUSD).
+
+## Update 23 Des 2026 (v36)
+Vercel dijeda. Halaman CRT disajikan server sinyal di VPS (/crt/, sinyal v19.62); notifier membaca Secret MT5_URL. Belum diuji di VPS.

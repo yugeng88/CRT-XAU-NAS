@@ -1,3 +1,6 @@
+CRT SNIPER v36
+Candle MT5 lewat server di VPS (Secret MT5_URL). Halaman web: <alamat VPS>/crt/
+
 CRT SNIPER v35 - halaman web + notifikasi ntfy (iPhone)
 Timeframe: M5, M15, M30, H1. Candle dari MT5 Anda lewat sinyal-xauusd.vercel.app (hanya dibaca).
 
