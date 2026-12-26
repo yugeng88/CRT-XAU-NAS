@@ -36,6 +36,12 @@ jobs:
           path: state.json
           key: crt-state-${{ github.run_id }}
           restore-keys: crt-state-
+      - name: Variabel tambahan (opsional)
+        env:
+          EXTRA_ENV: ${{ vars.EXTRA_ENV }}
+        run: |
+          # isi variabel EXTRA_ENV: satu baris per pengaturan, mis. MARKET_DAILY_BREAK=17:00-18:00. Boleh kosong.
+          if [ -n "$EXTRA_ENV" ]; then printf '%s\n' "$EXTRA_ENV" >> "$GITHUB_ENV"; fi
       - name: Jalankan CRT notifier
         run: node crt_notify.mjs
         env:

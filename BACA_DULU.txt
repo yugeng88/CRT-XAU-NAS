@@ -1,4 +1,7 @@
-CRT SNIPER v36
+CRT SNIPER v39
+v39: peringatan pasar akan tutup (60 dan 15 menit sebelum tutup akhir pekan; jeda harian opsional) ke topik ntfy CRT. Pengaturan opsional lewat Variable EXTRA_ENV, lihat market_hours.mjs.
+v37 (Render): alamat MT5 bawaan kini Render. GitHub repo CRT > Settings > Secrets and variables > Actions > Variables > buat MT5_URL = alamat Render Anda (mis. https://sinyal-xauusd.onrender.com). Notifikasi membuka halaman /crt/ di server itu.
+v38: alamat server MT5 kini diingat di HP. Buka halaman CRT sekali dengan ?mt5=https://ALAMAT-SERVER (tanpa / di akhir), lalu seterusnya tidak perlu lagi. Di repo CRT isi juga Variable MT5_URL dengan alamat yang sama agar notifikasi memakai data broker.
 Candle MT5 lewat server di VPS (Secret MT5_URL). Halaman web: <alamat VPS>/crt/
 
 CRT SNIPER v35 - halaman web + notifikasi ntfy (iPhone)

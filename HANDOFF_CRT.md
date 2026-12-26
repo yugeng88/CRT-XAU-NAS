@@ -1,6 +1,12 @@
-# Catatan serah-terima: aplikasi sinyal CRT Sniper (v36, 23 Des 2026; riwayat lengkap di bawah)
+# Catatan serah-terima: aplikasi sinyal CRT Sniper (v39, 24 Des 2026; riwayat lengkap di bawah)
 
 Tempel file ini di awal sesi baru agar Claude langsung paham.
+
+v39: market_hours.mjs + marketWarnings() di crt_notify.mjs (peringatan pasar tutup, MARKET_* lewat EXTRA_ENV).
+
+v38: halaman mengingat alamat ?mt5= di localStorage (crtMt5).
+
+v37: MT5_URL bawaan kini https://sinyal-xauusd.onrender.com (Render menggantikan Vercel); halaman /crt/ memakai alamat server sendiri; notifikasi membuka /crt/ bila MT5_URL bukan Vercel.
 
 ## Tujuan
 Aplikasi baru khusus sinyal CRT (indikator Pine "CRT Sniper Entry" v6), terpisah dari aplikasi sinyal XAUUSD. Halaman web + notifikasi ntfy ke iPhone, candle dari MT5 via sinyal-xauusd.vercel.app (hanya dibaca).

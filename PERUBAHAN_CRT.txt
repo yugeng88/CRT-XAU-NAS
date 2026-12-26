@@ -1,0 +1,26 @@
+PERUBAHAN: CRT Sniper v39 (peringatan pasar akan tutup)
+=======================================================
+FILE YANG PERLU DIUPLOAD KE REPO CRT (hanya 2):
+  1. market_hours.mjs   (BARU)
+  2. crt_notify.mjs     (diubah)
+Opsional (hanya label versi): crt_engine.js, index.html, BACA_DULU.txt, HANDOFF_CRT.md, test_crt.mjs, test_market.mjs
+Opsional (hanya bila ingin mengubah pengaturan): crt-notify.yml dan .github/workflows/crt-notify.yml
+  (menambah langkah "Variabel tambahan"; tanpa ini fitur tetap jalan dengan pengaturan bawaan).
+Tidak ada secret baru. Pesan masuk ke topik ntfy CRT (CRT_NTFY_TOPIC).
+
+APA YANG BARU
+  Notifikasi "PASAR TUTUP AKHIR PEKAN 60 MENIT LAGI" dan "15 MENIT LAGI": hari dan jam WIB, jam New York,
+  kapan buka lagi. Bawaan Jumat 17.00 New York (sekarang Sabtu 05.00 WIB; musim panas AS 04.00 WIB).
+  Loop CRT bangun tepat pada batas waktunya, jadi peringatan tidak tertunda menunggu candle berikutnya.
+  Peringatan yang sama juga ada di aplikasi sinyal v19.65 (topik ntfy sinyal). Matikan salah satu bila tidak
+  ingin dobel: MARKET_WARN=0.
+
+PENGATURAN (opsional). Setelah mengunggah crt-notify.yml baru: repo CRT > Settings > Secrets and variables >
+  Actions > Variables > buat EXTRA_ENV, isi satu baris per pengaturan, mis.:
+      MARKET_WARN=0
+      MARKET_DAILY_BREAK=17:00-18:00
+      MARKET_CLOSE_SHIFT_MIN=-5
+  MARKET_WARN_MIN=60,15 | MARKET_WEEKLY_CLOSE=FRI 17:00 | MARKET_WEEKLY_OPEN=SUN 17:00 | MARKET_LABEL=...
+CATATAN: jam bawaan perkiraan umum, bukan jadwal resmi broker. Cocokkan dengan MT5 (Market Watch >
+  klik kanan simbol > Specification > Trade Sessions).
+Uji: 9 uji baru (test_market.mjs) dan 58 uji lama lulus. Belum diuji di GitHub Actions sungguhan.

@@ -6,7 +6,7 @@
 // Env:
 //   CRT_NTFY_TOPIC (wajib)  topic ntfy KHUSUS CRT (jangan sama dengan topic aplikasi sinyal XAUUSD)
 //   NTFY_SERVER    bawaan https://ntfy.sh     NTFY_TOKEN  opsional bila topic dilindungi
-//   MT5_URL        bawaan https://sinyal-xauusd.vercel.app
+//   MT5_URL        bawaan https://sinyal-xauusd.onrender.com (isi dengan alamat Render Anda yang sebenarnya)
 //   MT5_OFF        selisih jam server MT5 terhadap UTC (bawaan 0, sama seperti aplikasi sebelumnya)
 //   TARGETS        bawaan XAUUSD, NAS100, dan BTCUSD masing-masing 5,15,30,60   (format SIMBOL:menit)
 //   MT5_MAP        (jarang perlu) menimpa nama instrumen di aplikasi sinyal, JSON; bawaan: NAS100 -> NASDAQ (kunci yang dikirim EA)
@@ -26,6 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runCrt, loadPair, tfName, VERSION, sessionLines } from "./crt_engine.js";
+import { due as marketDue, nextThreshold, marketConfig } from "./market_hours.mjs";
 // pengait uji: jam virtual untuk tidur (tidak dipakai di produksi)
 const sleep = (ms) => (globalThis.__crtSleep ? globalThis.__crtSleep(ms) : new Promise((r) => setTimeout(r, ms)));
 export { runCrt };
@@ -130,6 +131,18 @@ export async function sendNtfy({ title, body, priority, tags, click }) {
   return { ok: false, error: "gagal setelah mencoba ulang" };
 }
 
+// ---------------------------------------------------------------- peringatan pasar tutup
+export async function marketWarnings(state, now = Date.now(), send = sendNtfy, cfg = marketConfig()) {
+  let sent = 0, failed = 0;
+  for (const w of marketDue(now, cfg)) {
+    for (const k of w.alsoMark) state.seen[k] ||= now;
+    if (state.seen[w.key]) continue;
+    const r = await send({ title: w.title, body: w.message, priority: 4, tags: ["alarm_clock"] });
+    if (r.ok) { state.seen[w.key] = now; sent++; } else { failed++; console.error("GAGAL kirim:", w.title, "->", r.error); }
+  }
+  return { sent, failed };
+}
+
 // ---------------------------------------------------------------- utama
 const MAX_TRY = 6;          // maks percobaan per candle bila data belum terbit (mode loop)
 async function main() {
@@ -138,9 +151,9 @@ async function main() {
   let cfg = {};
   try { cfg = JSON.parse(process.env.CRT_CFG || "{}"); } catch { console.error("CRT_CFG bukan JSON yang valid, diabaikan"); }
   if (process.env.CRT_MODE) cfg.mode = process.env.CRT_MODE.trim().toLowerCase();
-  const base = (process.env.MT5_URL || "https://sinyal-xauusd.vercel.app").replace(/\/+$/, "");
-  // v36: bila MT5_URL menunjuk server sendiri (VPS), notifikasi membuka halaman CRT di server itu
-  if (!process.env.PAGE_URL && base.startsWith("http://")) process.env.PAGE_URL = base + "/crt/";
+  const base = (process.env.MT5_URL || "https://sinyal-xauusd.onrender.com").replace(/\/+$/, "");
+  // v37: bila MT5_URL menunjuk server sendiri (Render/VPS), notifikasi membuka halaman CRT di server itu
+  if (!process.env.PAGE_URL && process.env.MT5_URL && !/vercel\.app/.test(base)) process.env.PAGE_URL = base + "/crt/";
   const offH = process.env.MT5_OFF || 0;
   let mt5Map = {};
   try { mt5Map = JSON.parse(process.env.MT5_MAP || "{}"); } catch { console.error("MT5_MAP bukan JSON yang valid, diabaikan"); }
@@ -158,8 +171,10 @@ async function main() {
   let failed = 0, sent = 0, loadErr = 0, passes = 0;
   console.log(`Mulai ${hhmm(t0)} · pemicu: ${process.env.GITHUB_EVENT_NAME || "lokal"} · ${loopMs ? "mode loop " + Math.round(loopMs / 60000) + " menit" : "satu kali periksa"} · target: ${targets.map((x) => (tfName[x[1]] || "M" + x[1])).join(", ")}`);
 
+  const mcfg = marketConfig();
   const pass = async (onlyDue) => {
     passes++;
+    if (mcfg.on) { const mw = await marketWarnings(state, Date.now(), sendNtfy, mcfg); sent += mw.sent; failed += mw.failed; }
     if (!state.td || state.td.day !== day()) state.td = { day: day(), n: 0 };
     const opts = { tdKey: process.env.TWELVE_KEY || "", tdSym: process.env.TD_SYMBOL || "", mt5Map, budget, cache: new Map(), tdState: (state.tdc ||= { last: {}, h1: null }) };
     const td0 = state.td.n;
@@ -205,7 +220,7 @@ async function main() {
 
   await pass(false);
   while (loopMs) {
-    const w = nextWake(Date.now(), targets.map(([sym, T]) => ({ T: +T, done: done[sym + ":" + T] })), { lagMs, retryMs: +(process.env.LOOP_RETRY_S || 40) * 1000 });
+    const w = Math.min(nextWake(Date.now(), targets.map(([sym, T]) => ({ T: +T, done: done[sym + ":" + T] })), { lagMs, retryMs: +(process.env.LOOP_RETRY_S || 40) * 1000 }), nextThreshold(Date.now(), mcfg) + 3000);
     if (w > endAt) break;
     await sleep(Math.max(1000, w - Date.now()));
     await pass(true);
