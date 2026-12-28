@@ -10,11 +10,6 @@ on:
         default: "false"
   push:                          # otomatis jalan setiap kali Anda upload/ubah file kode atau workflow
     branches: [main]
-    paths:
-      - "*.js"
-      - "*.mjs"
-      - "package.json"
-      - ".github/workflows/**"
 concurrency:
   group: crt-notify
   cancel-in-progress: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.loop != 'true') }}   # upload/tombol manual langsung mengambil alih; jadwal dan run yang menyambung diri antre menunggu
@@ -48,7 +43,8 @@ jobs:
           CRT_NTFY_TOPIC: ${{ secrets.CRT_NTFY_TOPIC }}
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
           NTFY_SERVER: ${{ vars.NTFY_SERVER }}
-          MT5_URL: ${{ secrets.MT5_URL || vars.MT5_URL }}
+          MT5_DATA: ${{ vars.MT5_DATA }}
+          GITHUB_TOKEN: ${{ github.token }}
           MT5_OFF: ${{ vars.MT5_OFF }}
           MT5_MAP: ${{ vars.MT5_MAP }}
           TARGETS: ${{ vars.TARGETS }}

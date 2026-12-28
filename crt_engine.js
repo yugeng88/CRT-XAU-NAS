@@ -1,6 +1,6 @@
 // Mesin CRT bersama: dipakai index.html (browser) dan crt_notify.mjs (Node). Satu logika, dua tempat.
 // Terjemahan lurus dari indikator Pine "CRT Sniper Entry" (v6).
-export const VERSION = "v39";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
+export const VERSION = "v40";   // samakan dengan nomor zip; ditampilkan di halaman web dan log notifier
 export const RANGE_TF = 60; // "CRT Range Timeframe" bawaan Pine (H1). Candle H1 yang sudah tutup dipakai sebagai range.
 // mode: "pine" (BAWAAN sejak v25) = indikator Pine "CRT Sniper Entry" apa adanya, sama dengan yang dijalankan Vela/TradingView. Sinyal yang SL-nya sudah di sisi salah (harga sudah melewati ekstrem sweep)
 //       tetap dikeluarkan seperti di indikator, tetapi diberi tanda e.bad = true (notifikasi dan halaman memberi peringatan; di indikator trade itu langsung kena SL di candle berikutnya).
@@ -148,8 +148,30 @@ const agg = (k, min) => {
   }
   return o;
 };
+// v40: base "gh:pemilik/repo" = baca candles.json dari cabang data repo aplikasi sinyal (tanpa server)
+const ghCache = {};
+async function ghDoc(repo) {
+  const c = ghCache[repo] ||= { at: 0, doc: null, job: null };
+  const node = typeof process !== "undefined" && process.env ? process.env : null;
+  if (c.doc && Date.now() - c.at < (node ? 15000 : 75000)) return c.doc;
+  c.job ||= (async () => {
+    const h = { Accept: "application/vnd.github.raw+json" };
+    if (node && node.GITHUB_TOKEN) h.Authorization = "Bearer " + node.GITHUB_TOKEN;
+    let r = await fetch(`https://api.github.com/repos/${repo}/contents/candles.json?ref=data`, { headers: h, cache: "no-cache" }).catch(() => null);
+    if (!r || !r.ok) r = await fetch(`https://raw.githubusercontent.com/${repo}/data/candles.json`, { cache: "no-store" });
+    if (!r.ok) throw new Error("data MT5 belum diterbitkan (HTTP " + r.status + ")");
+    c.doc = await r.json(); c.at = Date.now(); return c.doc;
+  })().finally(() => { c.job = null; });
+  return c.job;
+}
+async function ghCandles(repo, sym, n) {
+  const x = (await ghDoc(repo)).rows[`${sym}:${n}`];
+  if (!x) return { ok: false, status: 404, j: { error: `belum ada data MT5 ${sym} ${n}` } };
+  return { ok: true, status: 200, j: { rows: x.rows, broker: x.broker, age: Math.round(Date.now() / 1000 - x.t) } };
+}
+
 export async function loadMt5(base, sym, T, offH = 0) {
-  const get = (n) => toJson(`${base}/api/candles?symbol=${sym}&tf=${n}`);
+  const get = (n) => base.startsWith("gh:") ? ghCandles(base.slice(3), sym, n) : toJson(`${base}/api/candles?symbol=${sym}&tf=${n}`);
   const old = (x, n) => x.age != null && x.age > (+n) * 60 + 900;
   let { ok, status, j } = await get(tfName[T]);
   let fromM5 = false;

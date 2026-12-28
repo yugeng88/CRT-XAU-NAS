@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CRT Sniper</title>
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=v39">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=v39">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=v40">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=v40">
 <meta name="theme-color" content="#0b0906" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f7f3ea" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
@@ -73,7 +73,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-grad
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:60;pointer-events:none;background:linear-gradient(180deg,var(--strip) 65%,transparent)}
 .nav::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;pointer-events:none;background:linear-gradient(180deg,transparent,var(--bg))}
 </style></head><body>
-<div class="top"><img src="apple-touch-icon.png?v=v39" alt=""><h1 id="ttl">CRT Sniper</h1><span class="pill" id="conn"><i></i><span>Memuat…</span></span></div>
+<div class="top"><img src="apple-touch-icon.png?v=v40" alt=""><h1 id="ttl">CRT Sniper</h1><span class="pill" id="conn"><i></i><span>Memuat…</span></span></div>
 <div class="mu" id="src">Memuat…</div>
 <div id="ctl"><div class="syms" id="syms"></div><div class="tfs" id="tabs"></div></div>
 
@@ -115,10 +115,10 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 </div></div>
 
 <script type="module">
-const PAGE_VERSION = "v39";
+const PAGE_VERSION = "v40";
 const E = await import("./crt_engine.js?v=" + PAGE_VERSION);   // alamat berubah tiap versi: Safari tidak memakai mesin lama dari cache; bila mesin lama, halaman tetap tampil + peringatan
 const { runCrt, loadMt5, loadTwelve, TD_SYM, sessionLines, calcInfo, tradeStats } = E, VERSION = E.VERSION || "lama";
-const QS = new URLSearchParams(location.search), BASE = (() => { const q = (QS.get("mt5") || "").replace(/\/+$/, ""); try { if (q) localStorage.setItem("crtMt5", q); return q || (localStorage.getItem("crtMt5") || ""); } catch { return q; } })() || (location.protocol === "http:" || location.pathname.indexOf("/crt") === 0 ? location.origin : "https://sinyal-xauusd.onrender.com");
+const QS = new URLSearchParams(location.search), GH = location.hostname.endsWith("github.io") && !QS.get("mt5") ? "gh:" + location.hostname.split(".")[0] + "/sinyal-xauusd" : "", BASE = GH || (() => { const q = (QS.get("mt5") || "").replace(/\/+$/, ""); try { if (q) localStorage.setItem("crtMt5", q); return q || (localStorage.getItem("crtMt5") || ""); } catch { return q; } })() || (location.protocol === "http:" || location.pathname.indexOf("/crt") === 0 ? location.origin : "https://sinyal-xauusd.onrender.com");
 const SYMS = [["XAUUSD", "XAUUSD", "XAUUSD"], ["NAS100", "NAS100", QS.get("nas") || "NASDAQ"], ["BTCUSD", "BTCUSD", "BTCUSD"]];   // [kunci, label, nama instrumen di aplikasi sinyal]. EA SinyalMT5 mengirim Nasdaq dengan kunci "NASDAQ"; nama simbol broker diatur di input EA
 let SYM = "XAUUSD"; try { const q = localStorage.getItem("crtSym"); if (SYMS.some((x) => x[0] === q)) SYM = q; } catch {}
 const mt5Sym = () => SYMS.find((x) => x[0] === SYM)[2];

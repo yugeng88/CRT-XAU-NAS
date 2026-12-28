@@ -1,3 +1,8 @@
+CRT SNIPER v40 - TANPA VERCEL/RENDER/VPS WEB
+Halaman (GitHub Pages) dan notifikasi membaca candle MT5 dari cabang `data` repo sinyal-xauusd.
+PASANG: unggah semua file (timpa), lalu ganti isi .github/workflows/crt-notify.yml dengan isi crt-notify.yml.
+Halaman: https://yugeng88.github.io/CRT-XAU-NAS/   (pasang sinyal v19.66 lebih dulu)
+
 PERUBAHAN: CRT Sniper v39 (peringatan pasar akan tutup)
 =======================================================
 FILE YANG PERLU DIUPLOAD KE REPO CRT (hanya 2):

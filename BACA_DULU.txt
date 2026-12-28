@@ -1,3 +1,8 @@
+CRT SNIPER v40 - TANPA VERCEL/RENDER/VPS WEB
+Halaman (GitHub Pages) dan notifikasi membaca candle MT5 dari cabang `data` repo sinyal-xauusd.
+PASANG: unggah semua file (timpa), lalu ganti isi .github/workflows/crt-notify.yml dengan isi crt-notify.yml.
+Halaman: https://yugeng88.github.io/CRT-XAU-NAS/   (pasang sinyal v19.66 lebih dulu)
+
 CRT SNIPER v39
 v39: peringatan pasar akan tutup (60 dan 15 menit sebelum tutup akhir pekan; jeda harian opsional) ke topik ntfy CRT. Pengaturan opsional lewat Variable EXTRA_ENV, lihat market_hours.mjs.
 v37 (Render): alamat MT5 bawaan kini Render. GitHub repo CRT > Settings > Secrets and variables > Actions > Variables > buat MT5_URL = alamat Render Anda (mis. https://sinyal-xauusd.onrender.com). Notifikasi membuka halaman /crt/ di server itu.

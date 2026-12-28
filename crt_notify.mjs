@@ -151,9 +151,11 @@ async function main() {
   let cfg = {};
   try { cfg = JSON.parse(process.env.CRT_CFG || "{}"); } catch { console.error("CRT_CFG bukan JSON yang valid, diabaikan"); }
   if (process.env.CRT_MODE) cfg.mode = process.env.CRT_MODE.trim().toLowerCase();
-  const base = (process.env.MT5_URL || "https://sinyal-xauusd.onrender.com").replace(/\/+$/, "");
+  const [owner, repoName] = (process.env.GITHUB_REPOSITORY || "yugeng88/CRT-XAU-NAS").split("/");
+  // v40: bawaan membaca data dari repo aplikasi sinyal (tanpa server). Server sendiri: isi Variable MT5_DATA.
+  const base = (process.env.MT5_DATA || `gh:${owner}/sinyal-xauusd`).replace(/\/+$/, "");
   // v37: bila MT5_URL menunjuk server sendiri (Render/VPS), notifikasi membuka halaman CRT di server itu
-  if (!process.env.PAGE_URL && process.env.MT5_URL && !/vercel\.app/.test(base)) process.env.PAGE_URL = base + "/crt/";
+  if (!process.env.PAGE_URL) process.env.PAGE_URL = base.startsWith("gh:") ? `https://${owner.toLowerCase()}.github.io/${repoName}/` : base + "/crt/";
   const offH = process.env.MT5_OFF || 0;
   let mt5Map = {};
   try { mt5Map = JSON.parse(process.env.MT5_MAP || "{}"); } catch { console.error("MT5_MAP bukan JSON yang valid, diabaikan"); }
